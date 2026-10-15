@@ -85,12 +85,12 @@ def extract_all_games():
         # Playoffs
         for playoff in range(len(playoff_numbers)):
             for i in range(1,8): 
-                id_range.append(f"{year}{type_of_game.get("preseason")}0{playoff_numbers[playoff]}{i}")
+                id_range.append(f"{year}{type_of_game.get("playoffs")}0{playoff_numbers[playoff]}{i}")
 
         # Playoffs during the pandemic season were wonky and it's hard to see the logic
         if year == 2019:                                    
             for i in range(500):
-                id_range.append(f"{year}{type_of_game.get("preseason")}0{i:03d}")
+                id_range.append(f"{year}{type_of_game.get("playoffs")}0{i:03d}")
 
     for id in range(len(id_range)):
         extract_nhl_game(id_range[id])
