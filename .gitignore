@@ -217,3 +217,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 .vscode/settings.json
+
+
+# NHL Data Files
+/ift6758/data_collection/data/*
