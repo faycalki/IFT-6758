@@ -14,6 +14,10 @@ def tidy_games():
 
     all_plays = []
     column_names = {
+        "gameID": "game_id",
+        "season": "season_id",
+        "emptyNetGoals": "empty_net_goals",
+        "powerPlayStrength": "power_play_strength",
         "eventId": "event_id",
         "periodDescriptor.number": "period",
         "periodDescriptor.periodType": "period_type",
