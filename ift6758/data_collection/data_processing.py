@@ -9,15 +9,12 @@ import numpy as np
 
 def tidy_games():
     """Takes all .json files in the (parent folder)/data/raw folder and returns a dataframe
-    of all shoots and goals
+    of all shots and goals
     """
 
+    # 
     all_plays = []
     column_names = {
-        "gameID": "game_id",
-        "season": "season_id",
-        "emptyNetGoals": "empty_net_goals",
-        "powerPlayStrength": "power_play_strength",
         "eventId": "event_id",
         "periodDescriptor.number": "period",
         "periodDescriptor.periodType": "period_type",
@@ -40,11 +37,14 @@ def tidy_games():
         # Reading relevant info in the json
         game = json.loads(raw_path.read_text(encoding="utf-8"))
         plays = pd.json_normalize(game["plays"])
+        
+        # Player names dictionary
         players = pd.json_normalize(game["rosterSpots"])
         player_names = {}
         for i in range(len(players)):
             player_names[float(players["playerId"][i])] = players["firstName.default"][i] + " " + players["lastName.default"][i]
-        
+
+        # Team names dictionary
         away_team = pd.json_normalize(game["awayTeam"])
         home_team = pd.json_normalize(game["homeTeam"])
         team_names = {
@@ -52,19 +52,27 @@ def tidy_games():
             home_team["id"][0]: home_team["abbrev"][0]
         }
         
-        # Renaming and adding columns
+        # Selecting shots and goals events only
         keep = plays["typeDescKey"].isin(["shot-on-goal", "goal"])
         shots = plays.loc[keep].copy()
+
+        # Column renaming and adding
         shots = shots.reindex(columns=list(column_names)).rename(columns=column_names)
         shots["game_id"] = game["id"]
-        shots["season"] = game["season"]
+        shots["season_id"] = game["season"]
         shots["game_type"] = game["gameType"]
         shots["is_goal"] = shots["event_type"].eq("goal")
+
+        # Player names
         shots["shooting_player"] = shots["shooting_player"].fillna(shots["scoring_player"]).map(player_names)
         shots["home_team"] = game["homeTeam"]["abbrev"]
         shots = shots.drop(columns="scoring_player")
         shots["goalie"] = shots["goalie"].map(player_names)
-        shots["empty_net"] = shots["goalie"].isna()
+
+        # Empty net goals have to be inferred
+        shots["empty_net_goals"] = shots["goalie"].isna()
+
+        # Varia
         shots = shots.astype({"team": "int32", "x": "Int32", "y": "Int32"})
         shots["team"] = shots["team"].map(team_names)
 
