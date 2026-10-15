@@ -68,8 +68,3 @@ def distance_of_shot_vs_chance_of_goal(season):
 
 def goal_percentage_vs_distance_from_net_and_category_of_shot_type():
     pass
-
-
-
-
-def 
