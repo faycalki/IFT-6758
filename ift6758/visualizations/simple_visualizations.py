@@ -6,9 +6,9 @@ import os
 from pathlib import Path
 from ift6758.data_collection.data_processing import tidy_games
 
-def aggregate_shots(season):
+def prepare_season_shots(season):
     """
-    Aggregates shots over all the passed-in data, over a particular season, for each particular shot type.
+    Prepares shots over all the passed-in data, over a particular season, for each particular shot type.
 
     Finding net coordinate:
         The  (0,0) coordinate is the center of the hockey game, with the nets being symmetrical in terms of the origin. 
@@ -25,12 +25,27 @@ def aggregate_shots(season):
 
         By symmetry then, the right-side net is approximately 88.85        
 
+    Distance to net:
+        By the Pythagorean theorem since the euclidean model is a pretty accurate representation of our world sqrt( (x_coordinate_shooter - x_coordinate_net)^2 + (y_coordinate_shooter - y_coordinate_net)^2) we ignore the y net coordinate because its centered at y = 0
+
+    Which shots are aimed towards the left side net? There are 2^2 possible scenarios:
+
+    a. The home team shoots towards the LEFT net
+     aa. and their net is in the RIGHT
+     ab. their net is in the LEFT
+    b. the visiting team shoots towards the LEFT net
+        ba. their net is at the RIGHT
+        bb. their right is in the LEFT
+
+    However, ab and bb are already accounted for by the NHL's rules -- when such a goal happens, they credit the last opposing team's last player to touch the puck with the goal, so we only have to consider two cases aa and ba.
+    
+        
+
     Args: 
-        data_path (string): the path relative to the directory of where the json play-by-play data is
         season (string): the season to limit the scope of the aggregation to
 
     Returns:
-        aggregated_shots (dictionary): a dictionary of key shot_type and values (number of shots, goals)
+        prepared_shots (Pandas DataFrame): season_id, shot_type, is_goal, x, y, home_team_side, team, home_team, net_x, shot_distance
 
 
     Q3: Produce a figure comparing the shot types over all teams (i.e. just aggregate all of the shots), 
@@ -51,20 +66,70 @@ def aggregate_shots(season):
     """
     df = tidy_games()
 
-    # SELECT * FROM df where (season column is equal to parameter season) and shot_type, is_goal are columns
-    df = df[df["season_id" == season] and ['shot_type', 'is_goal', 'x', 'y', "rinkSide", ]]
+    # SELECT shot_type, is_goal, x, y, rinkSide FROM df where (season column is equal to parameter season)
+    #SQL-way of doing this, I'm more comfortable with this so we'll do it this way
+    df = df.query("season_id == @season")[['shot_type', 'is_goal', 'x', 'y', "home_team_side", "team", "home_team"]]
+
+    # Older approach of doing the preceding step
+    #df = df.loc[
+        #df["season_id"] == season, # Select the rows with this column value
+    #['shot_type', 'is_goal', 'x', 'y', "rinkSide"] # Select the following columns
+     #]
+
+    # Create a series and place it within the net_x column of df
+    df["net_x"] = 89 # Right side net
 
 
-    # SELECT shot_type, shot_distance (calculated with x and y coordinates of shot through pythagorean theorem),
-    #df_shot_distance = df[[np.sqrt()]] # sqrt( (x_coordinate_shooter - x_coordinate_net)^2 + (y_coordinate_shooter - y_coordinate_net)^2)
+    # Need to consider side
+    #df.loc[df["rinkSide"] == "left", "net_x"] = -89 # Left side net
+
+    # Coordinate of left net
+    df.loc[
+        ((df["team"] == df["home_team"]) & (df["home_team_side"] == "right")) |
+        ((df["team"] != df["home_team"]) & (df["home_team_side"] == "left"))
+        ] = -89
+
+# Create series (aka a 1-dimensional array) and place it into the shot_distance column of df
+    df["shot_distance"] = np.sqrt( 
+        (df["x"] - df["net_x"])**2 + df["y"]**2 
+    )
+
+
+    return df
+
 
 
 def overlay_goals_overtop_number_of_shots(df):
-    pass
+    """
+    A histogram figure would likely be appropriate for this task
+    """
+    # Counts of shots per type
+    shots_per_type = df["shot_type"].value_counts()
+
+    # Counts of goals by shot type
+    goals_per_type = df[df["is_goal"] == True]
+    goals_per_type = goals_per_type["shot_type"].value_counts()
+
+    goal_percentage = (goals_per_type / shots_per_type).fillna(0) * 100 # Multiplied with 100 to get a percentage value, we use fillna because there are shot types with zero goals and those don't appear in the filtered df and thus the value_counts() operations omit them, which results in na values appearing in the division
+
+    # Implicit histogram figure (overlays goals on top of shots, also shows percentages separately of goals relative to shots)
+    plt.figure()
+    plt.hist(x=shots_per_type, y=goals_per_type)
+    plt.title("Shots by type vs goals by same type")
+    plt.savefig()
+    plt.show()
 
 
-def distance_of_shot_vs_chance_of_goal(season):
-    pass
+def distance_of_shot_vs_chance_of_goal(df):
+    """
+    For this, we'll use a curve fit to extrapolate to additional data
+    """
+    
 
-def goal_percentage_vs_distance_from_net_and_category_of_shot_type():
+
+
+def goal_percentage_vs_distance_from_net_and_category_of_shot_type(df):
+    """
+
+    """
     pass
