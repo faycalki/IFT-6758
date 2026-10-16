@@ -1,12 +1,16 @@
-import ift6758.data_collection.data_processing as dp
+from pathlib import Path
+import sys
+# So that this looks for the imported modules from two parents up
+sys.path.insert(0, "../..")
+
 import matplotlib.pyplot as plt
 import pandas as pd
 import numpy as np
-import os
-from pathlib import Path
-from ift6758.data_collection.data_processing import tidy_games
+import seaborn as sns
 
-def prepare_season_shots(season):
+sns.set_theme() # Set seaborn defaults for matplotlib
+
+def prepare_season_shots(data_path, season):
     """
     Prepares shots over all the passed-in data, over a particular season, for each particular shot type.
 
@@ -42,6 +46,7 @@ def prepare_season_shots(season):
         
 
     Args: 
+        data_path (string): location of tidied data that Pandas can load into a DF
         season (string): the season to limit the scope of the aggregation to
 
     Returns:
@@ -64,7 +69,8 @@ def prepare_season_shots(season):
           (you can pick a single season of your choice). Briefly discuss your findings; e.g. what might be the most dangerous types of shots?
 
     """
-    df = tidy_games()
+
+    df = pd.read_csv(data_path)
 
     # SELECT shot_type, is_goal, x, y, rinkSide FROM df where (season column is equal to parameter season)
     #SQL-way of doing this, I'm more comfortable with this so we'll do it this way
@@ -87,6 +93,7 @@ def prepare_season_shots(season):
     df.loc[
         ((df["team"] == df["home_team"]) & (df["home_team_side"] == "right")) |
         ((df["team"] != df["home_team"]) & (df["home_team_side"] == "left"))
+        , "net_x" # Select this column
         ] = -89
 
 # Create series (aka a 1-dimensional array) and place it into the shot_distance column of df
@@ -101,7 +108,13 @@ def prepare_season_shots(season):
 
 def overlay_goals_overtop_number_of_shots(df):
     """
-    A histogram figure would likely be appropriate for this task
+    A histogram/bar figure would be appropriate for this task
+    
+    For season 20162017:
+    * the most dangerous type of shot appears to be the deflected at a rate of 19.80% goals.
+    * Most common shot is the wrist
+    * Reason for shooting this figure is that bar plots are quite good for showing categorical variables (and thus, features), and they are clear for showing the distinction of the conditions on the variables (e.g; whether a shot was a goal or not) through overlaying the bars on each other. Furthemore, there's nothing to fit a curve into for this question, so this remains a decent way to view the differences between the shot types and their goals.
+    * TODO: add the above answers and this discussion and the svg figure to the blog post 
     """
     # Counts of shots per type
     shots_per_type = df["shot_type"].value_counts()
@@ -110,26 +123,55 @@ def overlay_goals_overtop_number_of_shots(df):
     goals_per_type = df[df["is_goal"] == True]
     goals_per_type = goals_per_type["shot_type"].value_counts()
 
-    goal_percentage = (goals_per_type / shots_per_type).fillna(0) * 100 # Multiplied with 100 to get a percentage value, we use fillna because there are shot types with zero goals and those don't appear in the filtered df and thus the value_counts() operations omit them, which results in na values appearing in the division
+    # Ensure the ordering of those two series is the same
+    goals_per_type = goals_per_type.reindex(shots_per_type.index, fill_value=0)
 
-    # Implicit histogram figure (overlays goals on top of shots, also shows percentages separately of goals relative to shots)
-    plt.figure()
-    plt.hist(x=shots_per_type, y=goals_per_type)
-    plt.title("Shots by type vs goals by same type")
-    plt.savefig()
+
+    # Multiplied with 100 to get a percentage value, we use fillna because there are shot types with zero goals and those don't appear in the filtered df and thus the value_counts() operations omit them, which results in na values appearing in the division
+    goal_percentage = (goals_per_type / shots_per_type).fillna(0) * 100 
+
+
+    """Plotting
+    Note: could've done this with histograms as follows
+    plt.hist(x=df["shot_type"].dropna(), label="Shots")
+    plt.hist(x=df[df["is_goal"] == True]["shot_type"].dropna())
+    But I already had done the math above, so we'll use bar plotting
+    """
+
+    # Implicit bar figure (overlays goals on top of shots, also shows percentages separately of goals relative to shots)
+    fig = plt.figure()
+    bars_of_shots = plt.bar(x=shots_per_type.index, height=shots_per_type.values, color="blue", width=1)
+    bars_of_goals = plt.bar(x=goals_per_type.index, height=goals_per_type.values, color="orange", width=0.75)
+    plt.bar_label(bars_of_goals, labels=[f"{gp:.2f}%" for gp in goal_percentage], color="#FFFF00", padding=3)
+    
+    plt.title("Shots vs goals (by shot type) over season")
+    plt.ylabel("Total Shots / Goals")
+    plt.xlabel("Type of Shot")
+    plt.legend(title="Percentages indicate goal rate")
+    plt.savefig("Overlayed_goals_overtop_number_of_shots.svg", bbox_inches="tight")
     plt.show()
 
 
 def distance_of_shot_vs_chance_of_goal(df):
     """
     For this, we'll use a curve fit to extrapolate to additional data
-    """
     
+    
+       * TODO: add the above answers and this discussion and the svg figure to the blog post 
+    """
+    pass
+
 
 
 
 def goal_percentage_vs_distance_from_net_and_category_of_shot_type(df):
     """
-
+        * TODO: add the above answers and this discussion and the svg figure to the blog post 
     """
     pass
+
+
+data_path = "../data_collection/data/tidy_games.csv"
+
+df = prepare_season_shots(data_path, 20162017)
+overlay_goals_overtop_number_of_shots(df)
