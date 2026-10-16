@@ -72,9 +72,28 @@ def tidy_games():
         # Empty net goals have to be inferred
         shots["empty_net_goals"] = shots["goalie"].isna()
 
-        # Varia
+        # Coordinates in integers, team names
         shots = shots.astype({"team": "int32", "x": "Int32", "y": "Int32"})
         shots["team"] = shots["team"].map(team_names)
+
+        # Rink side: We sum the x coordinates of every home team shot to determine which side of the ring it's on.
+        # If the sum is negative, most of their shots were taken on the left side of the rink, so they are on the 
+        # right, and vice versa. We iterate over every period since they change sides each period
+        period_number = shots["period"].unique()
+        for period in range(len(period_number)):
+            x_home = shots[(shots["home_team"] == shots["team"]) & (shots["period"] == period_number[period])]["x"].sum()
+            if x_home < 0:
+                shots.loc[shots["period"] == period_number[period], "home_team_side"] = "right"
+            else:
+                shots.loc[shots["period"] == period_number[period], "home_team_side"] = "left"
+
+        # Normalized coordinates: for steps 4 and 5. We transpose left-side shots coordinates to right-side coordinates 
+        # to make them comparable. Left-side shots are done by right-side teams, so we transpose coordinates of teams on
+        # the right, i.e. either home teams when home_team_side == 'right' OR away teams when home_team_side == 'left'
+        left_side_shots = ((shots["team"] == shots["home_team"]) & (shots['home_team_side'] == "right")) | ((shots["team"] != shots["home_team"]) & (shots["home_team_side"] == "left"))
+        
+        shots["x_normalized"] = np.where(left_side_shots, 0-shots["x"], shots["x"])
+        shots["y_normalized"] = np.where(left_side_shots, 0-shots["y"], shots["y"])
 
         all_plays.append(shots)
     df = pd.concat(all_plays, ignore_index=True)
