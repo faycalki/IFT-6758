@@ -3,6 +3,7 @@ import numpy as np
 import plotly.graph_objects as go
 from pathlib import Path
 from scipy import stats
+from PIL import Image
 
 df = pd.read_csv(Path(__file__).resolve().parents[1] / "data_collection" / "data" / "tidy_games.csv") 
 
@@ -71,7 +72,7 @@ def shot_map_figure(df, season):
             method="update",
             args=[
                 {"visible": buttons_dict[team]},
-                #{"title": team}
+                {"title.subtitle.text": f"{team}'s excess shot rate per hour: {team_excess_shots_per_hour[team]:5f}. {na_number} empty coordinates were excluded"}
             ]
         )
         buttons.append(team_entry)
@@ -84,10 +85,32 @@ def shot_map_figure(df, season):
         margin=dict(t=100, b=0, l=0, r=0),
     )
 
-
+    # Arena layer still doesn't work
+    """
+    rink = Image.open(Path(__file__).resolve().parents[2] / "figures" / "nhl_rink.png")
+    rink = rink.rotate(90, expand=True)
+    w, h = rink.size
+    #print(w, h)
+    rink = rink.crop((0, 0, w, (h * 75 / 200)))
+    w, h = rink.size
+    #print(w, h)
+    
+    fig.add_layout_image(
+            source=rink,
+        xref="x", yref="y",
+        x=-75, y=42,         
+        sizex=175, sizey=84,
+        xanchor="left", yanchor="top",
+        sizing="stretch", layer="below", opacity=1,
+    )
+    """
 
     fig.update_layout(
-        title=dict(text=("Heatmap of shots during the " + str(season)[:4] + " season"), x=0.1, xanchor="left"),
+        title=dict(
+            text=("Heatmap of shots during the " + str(season)[:4] + " season, compared to the league average"), 
+            x=0.1, 
+            xanchor="left", 
+            subtitle=dict(text=f"ANA's excess shot rate per hour: {team_excess_shots_per_hour['ANA']:5f}. {na_number} empty coordinates were excluded")),
         updatemenus=[dict(buttons=buttons, direction="down", x=0.0, y=1.15)])
     fig.show()
     
