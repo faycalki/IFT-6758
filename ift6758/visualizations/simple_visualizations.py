@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import numpy as np
 import seaborn as sns
+import statsmodels
 
 sns.set_theme() # Set seaborn defaults for matplotlib
 
@@ -140,7 +141,7 @@ def overlay_goals_overtop_number_of_shots(df):
 
     # Implicit bar figure (overlays goals on top of shots, also shows percentages separately of goals relative to shots)
     fig = plt.figure()
-    bars_of_shots = plt.bar(x=shots_per_type.index, height=shots_per_type.values, color="blue", width=1)
+    plt.bar(x=shots_per_type.index, height=shots_per_type.values, color="blue", width=1)
     bars_of_goals = plt.bar(x=goals_per_type.index, height=goals_per_type.values, color="orange", width=0.75)
     plt.bar_label(bars_of_goals, labels=[f"{gp:.2f}%" for gp in goal_percentage], color="#FFFF00", padding=3)
     
@@ -155,11 +156,36 @@ def overlay_goals_overtop_number_of_shots(df):
 def distance_of_shot_vs_chance_of_goal(df):
     """
     For this, we'll use a curve fit to extrapolate to additional data
-    
-    
-       * TODO: add the above answers and this discussion and the svg figure to the blog post 
+    Note when the question says every season between 2018-2019 and 2020-2021, I assume it means including the endpoints.
+    TODO: add the above answers and this discussion and the svg figure to the blog post 
     """
-    pass
+    
+    # Two approaches: logistic regression because the values will fall between 0 and 1, and won't require binning, or binning and fitting a curve to the bins.
+    
+    fig, axs = plt.subplots((1,2))
+    
+    x = df["shot_distance"]
+    y = df["is_goal"]
+   
+   # Logistic Regression 
+    sns.regplot(x=x, y=y, logistic=True, scatter=False, ax=axs[0])
+    
+    # Binning (tuple bins, consisting of (distance, is_goal))
+    argsort_keys = np.argsort(x)
+    
+    bins = []
+    bin_width =  10
+
+
+    #TODO: Finish the binning
+    for arg_key in argsort_keys:
+        bins.append()
+        
+    axs.plot(x=[for i in range(x.shape[0]) / 10: [x[i:i]]], y)
+
+    plt.show()
+    
+    
 
 
 
@@ -175,3 +201,4 @@ data_path = "../data_collection/data/tidy_games.csv"
 
 df = prepare_season_shots(data_path, 20162017)
 overlay_goals_overtop_number_of_shots(df)
+distance_of_shot_vs_chance_of_goal(df)
