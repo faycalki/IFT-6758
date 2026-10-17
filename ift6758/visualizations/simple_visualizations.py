@@ -107,7 +107,7 @@ def prepare_season_shots(data_path, season):
 
 
 
-def overlay_goals_overtop_number_of_shots(df):
+def overlay_goals_overtop_number_of_shots(df, season):
     """
     A histogram/bar figure would be appropriate for this task
     
@@ -140,48 +140,86 @@ def overlay_goals_overtop_number_of_shots(df):
     """
 
     # Implicit bar figure (overlays goals on top of shots, also shows percentages separately of goals relative to shots)
-    fig = plt.figure()
+    fig = plt.figure(figsize=(12,5))
+    fig.subplots_adjust(bottom = 0.2)
     plt.bar(x=shots_per_type.index, height=shots_per_type.values, color="blue", width=1)
     bars_of_goals = plt.bar(x=goals_per_type.index, height=goals_per_type.values, color="orange", width=0.75)
     plt.bar_label(bars_of_goals, labels=[f"{gp:.2f}%" for gp in goal_percentage], color="#FFFF00", padding=3)
     
-    plt.title("Shots vs goals (by shot type) over season")
+    plt.title("Shots vs goals (by shot type) over season %s" %(str(season)[0:4] + "-" + str(season)[4:8]))
     plt.ylabel("Total Shots / Goals")
     plt.xlabel("Type of Shot")
     plt.legend(title="Percentages indicate goal rate")
-    plt.savefig("Overlayed_goals_overtop_number_of_shots.svg", bbox_inches="tight")
+    
+    season_str = str(season)[0:4] + "-" + str(season)[4:8]
+    plt.savefig("Overlayed_goals_overtop_number_of_shots_season_" + season_str + ".svg", bbox_inches="tight", pad_inches=0.15)
     plt.show()
 
 
-def distance_of_shot_vs_chance_of_goal(df):
+def distance_of_shot_vs_chance_of_goal(dfs, seasons):
     """
     For this, we'll use a curve fit to extrapolate to additional data
     Note when the question says every season between 2018-2019 and 2020-2021, I assume it means including the endpoints.
     TODO: add the above answers and this discussion and the svg figure to the blog post 
     """
-    
-    # Two approaches: logistic regression because the values will fall between 0 and 1, and won't require binning, or binning and fitting a curve to the bins.
-    
-    fig, axs = plt.subplots((1,2))
-    
-    x = df["shot_distance"]
-    y = df["is_goal"]
-   
-   # Logistic Regression 
-    sns.regplot(x=x, y=y, logistic=True, scatter=False, ax=axs[0])
-    
-    # Binning (tuple bins, consisting of (distance, is_goal))
-    argsort_keys = np.argsort(x)
-    
-    bins = []
-    bin_width =  10
-
-
-    #TODO: Finish the binning
-    for arg_key in argsort_keys:
-        bins.append()
+    for index in range(len(dfs)):
+        fig, axs = plt.subplots(figsize=(12,8), layout="constrained")
         
-    axs.plot(x=[for i in range(x.shape[0]) / 10: [x[i:i]]], y)
+        df = dfs[index]
+        # Two approaches: logistic regression because the values will fall between 0 and 1, and won't require binning, or binning and fitting a curve to the bins.
+        
+        x = df["shot_distance"]
+        y = df["is_goal"]
+
+
+    
+    # Logistic Regression 
+        sns.regplot(x=x, y=y, logistic=True, scatter=False)
+        axs.set_title("Shot Distance VS Goal Percentage (Logistic Regression) over season %s" %(str(seasons[index])[0:4] + "-" + str(seasons[index])[4:8]))
+        axs.set_xlabel("Shot Distance")
+        axs.set_ylabel("Goal Percentage")
+        
+        # Binning (tuple bins, consisting of (distance, is_goal))
+        argsort_keys = np.argsort(x)
+        
+        bins = []
+        bin = []
+        bin_size =  500
+        count = 0
+
+        for arg_key in argsort_keys:
+            if count == bin_size:
+                bins.append(bin)
+                bin = []
+                count = 0
+            bin.append((x.iloc[arg_key], y.iloc[arg_key]))
+            count += 1
+
+        if bin != []:
+            bins.append(bin)
+
+
+        bin_distances = []
+        bin_goal_rates = []
+        for bin in bins:
+            distances, goals = zip(*bin)
+            
+            bin_distances.append(np.mean(distances))
+            bin_goal_rates.append(np.mean(goals))
+        
+        axs.scatter(bin_distances, bin_goal_rates, c="orange",label="Binned Distances with Goal Rates")
+        
+        
+        # It makes more sense to overlay the two graphs and use scatter for the bins to provide more information on the means 
+        #axs[index, 1].set_title("Shot Distance VS Goal Percentage (Through Binning)")
+        #axs[index, 1].set_ylabel("Goal Percentage")
+        #axs[index, 1 ].set_xlabel("Bins of Shot Distance")
+        #fig.supxlabel("Two side by side columns of figures with each row corresponding to the same season: the figures at the left column uses a fitted logistic regression, whilst the figures at the right-side use a binning method of %d bin size to attempt to soften the curve. \n The two columns are presented side by side to showcase how much better logistic regression is for this type of problem." % bin_size)
+        fig.subplots_adjust(bottom=0.25)
+        fig.supxlabel("Logistical Regression fitted into the shot distance vs goal percentage, with sorted binning of size %d to show how well the logistical regression fits relative\n to the means at every such bin size" %bin_size)   
+        plt.savefig("shot_distance_vs_goal_percentage_" + str(seasons[index]) + ".svg", bbox_inches="tight", pad_inches=0.15)
+        
+        
 
     plt.show()
     
@@ -200,5 +238,22 @@ def goal_percentage_vs_distance_from_net_and_category_of_shot_type(df):
 data_path = "../data_collection/data/tidy_games.csv"
 
 df = prepare_season_shots(data_path, 20162017)
-overlay_goals_overtop_number_of_shots(df)
-distance_of_shot_vs_chance_of_goal(df)
+
+# Question 1
+overlay_goals_overtop_number_of_shots(df, 20162017)
+
+
+# Question 2
+seasons = [20182019, 20192020, 20202021]
+
+# Season 2018-2019
+df_2018_2019 = prepare_season_shots(data_path, 20182019)
+
+# Season 2019-2020
+df_2019_2020 = prepare_season_shots(data_path, 20192020)
+
+#Season 2020-2021
+df_2020_2021 = prepare_season_shots(data_path, 20202021)
+
+
+distance_of_shot_vs_chance_of_goal([df_2018_2019, df_2019_2020, df_2020_2021], seasons)
