@@ -13,7 +13,7 @@ def map_shots(plays):
     coordinate_frame = pd.DataFrame(0, index=range(-42, 43, 5), columns=range(25, 101, 5))
 
     # Removing NaNs and shots in the defensive/neutral zones
-    plays = plays[plays["x_normalized"].notna() & (plays["x_normalized"] >= 25)].reset_index(drop=True)
+    plays = plays[plays["x_normalized"].notna() & plays["y_normalized"].notna() & (plays["x_normalized"] >= 25)].reset_index(drop=True)
     
     for play in range(len(plays)):
         x = plays["x_normalized"][play]
@@ -28,7 +28,7 @@ def shot_map_figure(df, season):
     # Isolating and counting games. Report NaNs for later
     season_plays = df[df["season_id"] == season]
     season_game_number = season_plays["game_id"].nunique()
-    na_number = season_plays[season_plays["x_normalized"].isna()].shape[0]
+    na_number = season_plays[season_plays["x_normalized"].isna() | season_plays["y_normalized"].isna()].shape[0]
 
     # Building a league_average df giving the average shot per hour of every coordinate. follows the formula suggested in the assignment
     league_average = map_shots(season_plays).div(2 * season_game_number)
@@ -53,7 +53,7 @@ def shot_map_figure(df, season):
     first = True
     for team in team_shot_maps:
         df = team_shot_maps[team].T
-        fig.add_trace(go.Heatmap(z=df, x=df.columns, y=df.index, colorscale="RdBu_r", zmax=0.1, zmin=-0.1, zsmooth="best", visible=first))
+        fig.add_trace(go.Heatmap(z=df, x=df.columns, y=df.index, colorscale="RdBu_r", zmax=0.15, zmin=-0.15, zsmooth="best", visible=first))
         first = False
 
     # Create a dictionary of lists (each one having only True value) for every team to ensure only one is visible at a time
@@ -77,7 +77,7 @@ def shot_map_figure(df, season):
         )
         buttons.append(team_entry)
 
-    # Plot sizing, appearances
+    # Plot sizing, appearance
     fig.update_layout(
         width=850,
         height=750,
@@ -85,7 +85,7 @@ def shot_map_figure(df, season):
         margin=dict(t=100, b=0, l=0, r=0),
     )
 
-    # Arena layer still doesn't work
+    # Arena layer still doesn't work. Not crucial as I understand it
     """
     rink = Image.open(Path(__file__).resolve().parents[2] / "figures" / "nhl_rink.png")
     rink = rink.rotate(90, expand=True)
@@ -105,17 +105,23 @@ def shot_map_figure(df, season):
     )
     """
 
+    # Title, button-dependent
     fig.update_layout(
         title=dict(
-            text=("Heatmap of shots during the " + str(season)[:4] + " season, compared to the league average"), 
+            text=("Heatmap of shots during the " + str(season)[:4] + " season compared to the league average"), 
             x=0.1, 
             xanchor="left", 
             subtitle=dict(text=f"ANA's excess shot rate per hour: {team_excess_shots_per_hour['ANA']:5f}. {na_number} empty coordinates were excluded")),
         updatemenus=[dict(buttons=buttons, direction="down", x=0.0, y=1.15)])
-    fig.show()
-    
 
+    # No need to show it to download it
+    #fig.show()
 
+    dir_path = Path(__file__).resolve().parents[2] / f"Blog Post Template/_includes"
+    fig.write_html(dir_path / f"heatmap{season}.html", include_plotlyjs='cdn', full_html=False)
 
-pd.set_option("display.max_columns", None)
 shot_map_figure(df, 20162017)
+shot_map_figure(df, 20172018)
+shot_map_figure(df, 20182019)
+shot_map_figure(df, 20192020)
+shot_map_figure(df, 20202021)
