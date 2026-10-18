@@ -95,6 +95,16 @@ def tidy_games():
         shots["x_normalized"] = np.where(left_side_shots, 0-shots["x"], shots["x"])
         shots["y_normalized"] = np.where(left_side_shots, 0-shots["y"], shots["y"])
 
+        # Strength derived from situation_code. We first make comparable reversed_code where the team responsible for the shoot is always on the left side of the string (instead of having the away team first). Then we compare 2nd and 3rd numbers of reversed_code (respectively the attacking and defending teams' skater numbers) and give the appropriate label for the situation. We drop the now useless reversed_code
+        shots["reversed_code"] = np.where(shots["team"] == shots["home_team"], shots["situation_code"].str[::-1], shots["situation_code"])
+
+        # First number is the shooting team
+        first = shots["reversed_code"].str[1].astype(int)
+        second = shots["reversed_code"].str[2].astype(int)
+
+        shots["strength"] = np.select([first > second, first < second], ["power_play", "shorthanded"], "even")
+        shots = shots.drop(columns="reversed_code")
+
         all_plays.append(shots)
     df = pd.concat(all_plays, ignore_index=True)
     return df
