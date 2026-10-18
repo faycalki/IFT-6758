@@ -10,7 +10,7 @@ df = pd.read_csv(Path(__file__).resolve().parents[1] / "data_collection" / "data
 def map_shots(plays):
     """Takes a df of plays, each having "x_normalized" and "y_normalized" coordinates, and creates a df mapping the number of shots per coordinate pair"""
 
-    coordinate_frame = pd.DataFrame(0, index=range(-42, 43), columns=range(25, 101))
+    coordinate_frame = pd.DataFrame(0, index=range(-42, 43, 5), columns=range(25, 101, 5))
 
     # Removing NaNs and shots in the defensive/neutral zones
     plays = plays[plays["x_normalized"].notna() & (plays["x_normalized"] >= 25)].reset_index(drop=True)
@@ -18,7 +18,7 @@ def map_shots(plays):
     for play in range(len(plays)):
         x = plays["x_normalized"][play]
         y = plays["y_normalized"][play]
-        coordinate_frame.loc[int(y), int(x)] += 1
+        coordinate_frame.loc[int(round(y/5) * 5 - 2), int(round(x/5) * 5)] += 1
 
     return coordinate_frame
 
@@ -53,7 +53,7 @@ def shot_map_figure(df, season):
     first = True
     for team in team_shot_maps:
         df = team_shot_maps[team].T
-        fig.add_trace(go.Heatmap(z=df.values.tolist(), x=df.columns, y=df.index, colorscale="RdBu_r", zmax=0.1, zmin=-0.1, visible=first))
+        fig.add_trace(go.Heatmap(z=df, x=df.columns, y=df.index, colorscale="RdBu_r", zmax=0.1, zmin=-0.1, zsmooth="best", visible=first))
         first = False
 
     # Create a dictionary of lists (each one having only True value) for every team to ensure only one is visible at a time
