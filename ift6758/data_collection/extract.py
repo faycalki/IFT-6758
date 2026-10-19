@@ -73,13 +73,13 @@ def extract_all_games():
 
         # Regular Season
         if year >= 2022:
-            for game_played in range(1,1353):
+            for game_played in range(1, TEAMS_32_TOTAL_GAMES + 1):
                 id_range.append(f"{year}{type_of_game.get("regular")}{game_played:04d}") 
         elif year >= 2017 and year <= 2019:
-            for game_played in range(1,1271):
+            for game_played in range(1,TEAMS_31_TOTAL_GAMES + 1):
                 id_range.append(f"{year}{type_of_game.get("regular")}{game_played:04d}") 
         else:
-            for game_played in range(1,1230): # We make an assumption based on the old API doc here that its 30 teams since that's interpretable
+            for game_played in range(1,TEAMS_30_TOTAL_GAMES + 1): # We make an assumption based on the old API doc here that its 30 teams since that's interpretable
                 id_range.append(f"{year}{type_of_game.get("regular")}{game_played:04d}") 
 
         # Playoffs
