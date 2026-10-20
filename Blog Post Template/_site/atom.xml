@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
 
- <title>IFT6758 Blog</title>
+ <title>IFT6758 Blog: Team 3</title>
  <link href="http://localhost:4000/atom.xml" rel="self"/>
  <link href="http://localhost:4000/"/>
- <updated>2026-10-19T19:50:42-04:00</updated>
+ <updated>2026-10-19T20:09:44-04:00</updated>
  <id>http://localhost:4000</id>
  <author>
-   <name>Mark Otto</name>
-   <email>markdotto@gmail.com</email>
+   <name>Manuel Archambault, Faycal Kilali, and Anthony Nguyen</name>
+   <email></email>
  </author>
 
  
@@ -179,7 +179,7 @@
 
 &lt;p&gt;The following figure shows the goal percentage of shots as a function of both distance from the net and shot type. Bar heights indicate the goal percentage of each combination. From this figure, it appears shot success varies slightly according to both distance and type. Types wrap-around, tip-in and deflected are particularly efficient, but only in a range about 25 to 50 feet around the goal.&lt;/p&gt;
 
-&lt;p&gt;(Blog Post Template/_includes/shot_type_and_shot_distance_vs_goal_percentage_season2018-2019.svg)&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;../public/shot_type_and_shot_distance_vs_goal_percentage_season2018-2019.svg&quot;&gt;Figure 4&lt;/a&gt;&lt;/p&gt;
 
 &lt;h3 id=&quot;44&quot;&gt;4.4&lt;/h3&gt;
 
@@ -208,7 +208,7 @@
 
 &lt;h3 id=&quot;53&quot;&gt;5.3&lt;/h3&gt;
 
-&lt;p&gt;The Colorado Avalanche’s 2016-17 heatmap is very cold, as most regions are shot from less than the league average except for regions away from the goal and one spot near the goal’s right, suggesting quite a poor season. In contrast, their 2020-21 heatmap shows a higher shot rate in most regions of the offensive zone, suggesting a very strong play during that season. It is therefore unsurprising for AAAAAAA&lt;/p&gt;
+&lt;p&gt;The Colorado Avalanche’s 2016-17 heatmap is very cold, as most regions are shot from less than the league average except for regions away from the goal and one spot near the goal’s right, suggesting quite a poor season. In contrast, their 2020-21 heatmap shows a higher shot rate in most regions of the offensive zone, suggesting a very strong play during that season. It is therefore unsurprising for us that this team has gone in that period from a poor ranking in 2016-17 to finishing second in the Central Division in 2020-21.&lt;/p&gt;
 
 &lt;h3 id=&quot;54&quot;&gt;5.4&lt;/h3&gt;
 
