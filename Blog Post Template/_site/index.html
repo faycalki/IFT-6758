@@ -93,6 +93,11 @@
       <div class="container content">
         <div class="posts">
   
+  
+  
+  
+  
+  
   <div class="post">
     <h1 class="post-title">
       <a href="http://localhost:4000/2026/10/19/milestone-1/">
@@ -204,15 +209,17 @@
 
 <h3 id="12">1.2</h3>
 
-<p>…</p>
+<p>We ran the same three tests on our manual function and on the LLM-generated class (iteration X), each with its own empty cache folder. To count network calls, we wrapped requests.get with unittest.mock.patch(wraps=…). For a known game (2017020001, WPG vs TOR), both made exactly one request, saved a valid JSON file, and returned the same data as a direct API call. Asking for the same game again made zero requests and loaded identical data from disk. For a game that doesn’t exist (2017029999), both returned None without crashing and cached nothing. The tests also caught a gap in our own code: the original manual function only cached games and never returned them, so we added a load step at the end. Earlier LLM iterations needed more fixes. For example, iteration 3 saved the cache with str() and read it back with eval(), so the file wasn’t valid JSON.</p>
+
+<p><img src="/public/screenshots/question1.2.png" alt="Question 1.2" /></p>
 
 <h2 id="question-2-interactive-debugging-tool">Question 2: Interactive debugging tool</h2>
 
 <p>The interactive debugging tool enables the user to observe play-by-play events in games across seasons with the option of observing regular season or playoff games. The locations of the events with coordinates are drawn on an ice rink image.  Below are two screenshots of the tool.</p>
 
-<p><img src="../public/screenshots/debugging-tool-1.png" alt="Interactive debugging tool" /></p>
+<p><img src="/public/screenshots/debugging-tool-1.png" alt="Interactive debugging tool" /></p>
 
-<p><img src="../public/screenshots/debugging-tool-2.png" alt="Interactive debugging tool" /></p>
+<p><img src="/public/screenshots/debugging-tool-2.png" alt="Interactive debugging tool" /></p>
 
 <h2 id="question-3-tidy-data">Question 3: Tidy data</h2>
 
@@ -220,7 +227,7 @@
 
 <p>Here is a snippet of our final dataframe using <code class="language-plaintext highlighter-rouge">head(10)</code>.</p>
 
-<p><img src="../public/screenshots/dataframe_screenshot.png" alt="Dataframe screenshot" /></p>
+<p><img src="/public/screenshots/dataframe_screenshot.png" alt="Dataframe screenshot" /></p>
 
 <p>Notice there is no “strength” field in the NHL API anymore, which is why we derived it ourselves. We used the <code class="language-plaintext highlighter-rouge">situationCode</code> field, which records the situation on players on the ice at any given time with a 4-digit code in which the second and third digits represent the number of skaters of the away and home teams respectively.</p>
 
@@ -240,7 +247,407 @@
 
 <h3 id="32">3.2</h3>
 
-<p>(ANTHONY)</p>
+<p><strong>Rebound.</strong> A rebound is a second-chance shot taken after the goalie saves a shot but the puck stays in play, often while the goalie is out of position. We flag a shot or goal as a rebound when the event immediately before it in the game’s full play sequence is a shot on goal by the same team, in the same period, at most 3 seconds earlier (comparing <code class="language-plaintext highlighter-rouge">timeInPeriod</code> converted to seconds). Using the full sequence matters: the game clock stops during stoppages, so a save, a whistle, a faceoff and a new shot can be only a second apart on the clock. Requiring the previous event to be the saved shot itself rules these out.</p>
+
+<p><strong>Score differential.</strong> For each shot, we compute the shooting team’s goals minus its opponent’s goals <em>before</em> the event. We do this by counting earlier goal events in the same game, excluding the current goal and shootout goals. This captures game state better than a raw goal count. Trailing teams tend to take more risks and generate more shots, while leading teams play more defensively.</p>
+
+<p><strong>Time since last goal.</strong> We convert each event to elapsed game seconds, <code class="language-plaintext highlighter-rouge">(period − 1) × 1200 + seconds into the period</code>, and subtract the time of the most recent goal in the game. We could also split this into time since the shooting team scored and time since it conceded. Shots before the first goal have no previous goal, so we leave the value missing. This feature could reveal momentum after scoring, or defensive lapses right after conceding.</p>
+
+<h4 id="32i-llm-generated-rebound-feature">3.2.i LLM-generated rebound feature</h4>
+
+<p>We gave Qwen only the basic definition (a shot or goal within 3 seconds of a previous shot on goal by the same team), without mentioning the edge cases, and ran its function and ours on the same 8 hand-made test games.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Test</th>
+      <th style="text-align: left">Expected</th>
+      <th style="text-align: left">Manual</th>
+      <th style="text-align: left">LLM</th>
+      <th style="text-align: left">LLM correct?</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">Same team, 2 s after save</td>
+      <td style="text-align: left">True</td>
+      <td style="text-align: left">True</td>
+      <td style="text-align: left">True</td>
+      <td style="text-align: left">✅</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Rebound goal (3 s after save)</td>
+      <td style="text-align: left">True</td>
+      <td style="text-align: left">True</td>
+      <td style="text-align: left">False</td>
+      <td style="text-align: left">❌</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">4 s after save</td>
+      <td style="text-align: left">False</td>
+      <td style="text-align: left">False</td>
+      <td style="text-align: left">False</td>
+      <td style="text-align: left">✅</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Other team</td>
+      <td style="text-align: left">False</td>
+      <td style="text-align: left">False</td>
+      <td style="text-align: left">False</td>
+      <td style="text-align: left">✅</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Unsorted input</td>
+      <td style="text-align: left">True</td>
+      <td style="text-align: left">True</td>
+      <td style="text-align: left">True</td>
+      <td style="text-align: left">✅</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Stoppage + faceoff between</td>
+      <td style="text-align: left">False</td>
+      <td style="text-align: left">False</td>
+      <td style="text-align: left">True</td>
+      <td style="text-align: left">❌</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Shot after a goal</td>
+      <td style="text-align: left">False</td>
+      <td style="text-align: left">False</td>
+      <td style="text-align: left">False</td>
+      <td style="text-align: left">✅</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Across periods</td>
+      <td style="text-align: left">False</td>
+      <td style="text-align: left">False</td>
+      <td style="text-align: left">False</td>
+      <td style="text-align: left">✅</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The LLM-generated <code class="language-plaintext highlighter-rouge">add_rebound</code> passed 6 of our 8 edge-case tests: it correctly handled the time threshold, team matching, unsorted input, period boundaries and goals as the preceding event. It failed two: it did not flag a goal scored 3 s after a save [as a strict <code class="language-plaintext highlighter-rouge">&lt; 3</code> / by only considering shots-on-goal], and it flagged a shot taken right after a stoppage and faceoff as a rebound, because it matches the last saved shot regardless of the events in between, and the game clock stops during stoppages. Our implementation passed all 8 tests.</p>
+
+<h4 id="32ii-data-cleaning-redone-with-an-llm">3.2.ii Data cleaning redone with an LLM</h4>
+
+<p>We asked Qwen to rewrite our cleaning function from the assignment’s specification and one trimmed sample game. On the 2016-17 games we compared (4,798 events), its output had the same rows, unique (game_id, event_id) keys, coordinates, goalies, shot types and goal flags as ours. It differed in three places. First, all 497 goals had the wrong shooter, because goal events store the shooter in <code class="language-plaintext highlighter-rouge">scoringPlayerId</code> rather than <code class="language-plaintext highlighter-rouge">shootingPlayerId</code>, which the model did not pick up from the sample. Second, about 20% of strength labels differed, with power plays and shorthanded situations largely inverted: the model read the <code class="language-plaintext highlighter-rouge">situationCode</code> from the wrong team’s perspective [and labelled 4-on-4 as shorthanded]. Third, it flagged 148 empty-net events versus our 22, mostly non-goal shots [taken by a team that had pulled its own goalie / shootout attempts]. The LLM got the structure of the pipeline right quickly, but the domain-specific details all needed manual verification. The comparison also exposed issues in our own version: shootout events are still included, and [pulled-goalie situations are labelled as power plays].</p>
+
+<p><strong>Overview</strong></p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Check</th>
+      <th style="text-align: right">Manual</th>
+      <th style="text-align: right">LLM</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">Rows</td>
+      <td style="text-align: right">4798</td>
+      <td style="text-align: right">4798</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Duplicate (game_id, event_id) keys</td>
+      <td style="text-align: right">0</td>
+      <td style="text-align: right">0</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Rows in season 2016-17</td>
+      <td style="text-align: right">4798</td>
+      <td style="text-align: right">4798</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Events found in both</td>
+      <td style="text-align: right">4798</td>
+      <td style="text-align: right">4798</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Events found in only one</td>
+      <td style="text-align: right">0</td>
+      <td style="text-align: right">0</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Columns only in our version: <code class="language-plaintext highlighter-rouge">home_team</code>, <code class="language-plaintext highlighter-rouge">home_team_side</code>, <code class="language-plaintext highlighter-rouge">situation_code</code>, <code class="language-plaintext highlighter-rouge">x_normalized</code>, <code class="language-plaintext highlighter-rouge">y_normalized</code>. Columns only in the LLM’s version: none.</p>
+
+<p><strong>Mismatches per column</strong></p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Column</th>
+      <th style="text-align: right">Mismatches</th>
+      <th style="text-align: right">% of events</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">strength</td>
+      <td style="text-align: right">953</td>
+      <td style="text-align: right">19.86</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">shooting_player</td>
+      <td style="text-align: right">497</td>
+      <td style="text-align: right">10.36</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">empty_net</td>
+      <td style="text-align: right">126</td>
+      <td style="text-align: right">2.63</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">event_type</td>
+      <td style="text-align: right">0</td>
+      <td style="text-align: right">0.00</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">period</td>
+      <td style="text-align: right">0</td>
+      <td style="text-align: right">0.00</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">period_type</td>
+      <td style="text-align: right">0</td>
+      <td style="text-align: right">0.00</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">time_in_period</td>
+      <td style="text-align: right">0</td>
+      <td style="text-align: right">0.00</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">x</td>
+      <td style="text-align: right">0</td>
+      <td style="text-align: right">0.00</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">y</td>
+      <td style="text-align: right">0</td>
+      <td style="text-align: right">0.00</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">team</td>
+      <td style="text-align: right">0</td>
+      <td style="text-align: right">0.00</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">shot_type</td>
+      <td style="text-align: right">0</td>
+      <td style="text-align: right">0.00</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">season_id</td>
+      <td style="text-align: right">0</td>
+      <td style="text-align: right">0.00</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">goalie</td>
+      <td style="text-align: right">0</td>
+      <td style="text-align: right">0.00</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">is_goal</td>
+      <td style="text-align: right">0</td>
+      <td style="text-align: right">0.00</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">game_type</td>
+      <td style="text-align: right">0</td>
+      <td style="text-align: right">0.00</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>Value counts</strong></p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">strength</th>
+      <th style="text-align: right">Manual</th>
+      <th style="text-align: right">LLM</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">even</td>
+      <td style="text-align: right">3737</td>
+      <td style="text-align: right">3632</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">power_play</td>
+      <td style="text-align: right">912</td>
+      <td style="text-align: right">104</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">shorthanded</td>
+      <td style="text-align: right">149</td>
+      <td style="text-align: right">1062</td>
+    </tr>
+  </tbody>
+</table>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">empty_net</th>
+      <th style="text-align: right">Manual</th>
+      <th style="text-align: right">LLM</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">False</td>
+      <td style="text-align: right">4776</td>
+      <td style="text-align: right">4650</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">True</td>
+      <td style="text-align: right">22</td>
+      <td style="text-align: right">148</td>
+    </tr>
+  </tbody>
+</table>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">period_type</th>
+      <th style="text-align: right">Manual</th>
+      <th style="text-align: right">LLM</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">REG</td>
+      <td style="text-align: right">4698</td>
+      <td style="text-align: right">4698</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">OT</td>
+      <td style="text-align: right">61</td>
+      <td style="text-align: right">61</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">SO</td>
+      <td style="text-align: right">39</td>
+      <td style="text-align: right">39</td>
+    </tr>
+  </tbody>
+</table>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">is_goal</th>
+      <th style="text-align: right">Manual</th>
+      <th style="text-align: right">LLM</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">False</td>
+      <td style="text-align: right">4301</td>
+      <td style="text-align: right">4301</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">True</td>
+      <td style="text-align: right">497</td>
+      <td style="text-align: right">497</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>Examples of strength mismatches</strong></p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: right">game_id</th>
+      <th style="text-align: right">event_id</th>
+      <th style="text-align: left">situation_code</th>
+      <th style="text-align: left">strength (manual)</th>
+      <th style="text-align: left">strength (LLM)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: right">2016020001</td>
+      <td style="text-align: right">259</td>
+      <td style="text-align: left">1541</td>
+      <td style="text-align: left">power_play</td>
+      <td style="text-align: left">shorthanded</td>
+    </tr>
+    <tr>
+      <td style="text-align: right">2016020001</td>
+      <td style="text-align: right">261</td>
+      <td style="text-align: left">1541</td>
+      <td style="text-align: left">power_play</td>
+      <td style="text-align: left">shorthanded</td>
+    </tr>
+    <tr>
+      <td style="text-align: right">2016020001</td>
+      <td style="text-align: right">269</td>
+      <td style="text-align: left">1451</td>
+      <td style="text-align: left">power_play</td>
+      <td style="text-align: left">shorthanded</td>
+    </tr>
+    <tr>
+      <td style="text-align: right">2016020001</td>
+      <td style="text-align: right">272</td>
+      <td style="text-align: left">1451</td>
+      <td style="text-align: left">power_play</td>
+      <td style="text-align: left">shorthanded</td>
+    </tr>
+    <tr>
+      <td style="text-align: right">2016020001</td>
+      <td style="text-align: right">274</td>
+      <td style="text-align: left">1451</td>
+      <td style="text-align: left">power_play</td>
+      <td style="text-align: left">shorthanded</td>
+    </tr>
+    <tr>
+      <td style="text-align: right">2016020001</td>
+      <td style="text-align: right">293</td>
+      <td style="text-align: left">1441</td>
+      <td style="text-align: left">even</td>
+      <td style="text-align: left">shorthanded</td>
+    </tr>
+    <tr>
+      <td style="text-align: right">2016020001</td>
+      <td style="text-align: right">294</td>
+      <td style="text-align: left">1441</td>
+      <td style="text-align: left">even</td>
+      <td style="text-align: left">shorthanded</td>
+    </tr>
+    <tr>
+      <td style="text-align: right">2016020001</td>
+      <td style="text-align: right">300</td>
+      <td style="text-align: left">1541</td>
+      <td style="text-align: left">power_play</td>
+      <td style="text-align: left">shorthanded</td>
+    </tr>
+    <tr>
+      <td style="text-align: right">2016020001</td>
+      <td style="text-align: right">459</td>
+      <td style="text-align: left">1541</td>
+      <td style="text-align: left">power_play</td>
+      <td style="text-align: left">shorthanded</td>
+    </tr>
+    <tr>
+      <td style="text-align: right">2016020001</td>
+      <td style="text-align: right">462</td>
+      <td style="text-align: left">1541</td>
+      <td style="text-align: left">power_play</td>
+      <td style="text-align: left">shorthanded</td>
+    </tr>
+  </tbody>
+</table>
 
 <h2 id="question-4-simple-visualisations">Question 4: Simple visualisations</h2>
 
@@ -248,15 +655,27 @@
 
 <p>Here is a figure comparing the shot types over all teams during the 2016-17 season, with the number of goals overlaid in orange. The most dangerous type of shot appears to be deflected, with a success (goal) rate of 19.80%. The most common type of shot is clearly the wrist. We chose this figure because bar plots are quite good for showing categorical variables (and thus, features), and they are clear for showing the distinction of the conditions on the variables (e.g; whether a shot was a goal or not) through overlaying the bars on each other. Furthemore, there is nothing to fit a curve into for this question, so this remains a decent way to view the differences between the shot types and their goals.</p>
 
+<<<<<<< HEAD
+<p><img src="/public/screenshots/Overlayed_goals_overtop_number_of_shots_season_2016-2017.svg" alt="Figure 1" /></p>
+=======
 <p><img src="../public/screenshots/Overlayed_goals_overtop_number_of_shots_season_2016-2017.svg" alt="Figure 1" /></p>
+>>>>>>> 9d07755d60bff7c2c645e6af699ed7ab84c90830
 
 <h3 id="42">4.2</h3>
 
 <p>The following three figures show the relationship between the distance a shot was taken and the chance it was a goal for seasons 2018-19 to 2020-21. The x axis is the distance from the goal, calculated from the provided coordinates, and the y axis is the percentage of successful shots, i.e. goals. Orange dots represent binned datapoints and the blue line is the logistical regression curve fitted over the datapoints. We chose this figure in order to better extrapolate to additional data.</p>
 
+<<<<<<< HEAD
+<p><img src="/public/screenshots/shot_distance_vs_goal_percentage_20182019.svg" alt="Figure 2" /></p>
+
+<p><img src="/public/screenshots/shot_distance_vs_goal_percentage_20192020.svg" alt="Figure 3" /></p>
+
+<p><img src="/public/screenshots/shot_distance_vs_goal_percentage_20202021.svg" alt="Figure 4" /></p>
+=======
 <p><img src="../public/screenshots/shot_distance_vs_goal_percentage_20182019.svg" alt="Figure 2" />
 <img src="../public/screenshots/shot_distance_vs_goal_percentage_20192020.svg" alt="Figure 3" />
 <img src="../public/screenshots/shot_distance_vs_goal_percentage_20202021.svg" alt="Figure 4" /></p>
+>>>>>>> 9d07755d60bff7c2c645e6af699ed7ab84c90830
 
 <p>There has been some change over the years. While both seasons 2018-19 and 2020-21 show well-distributed datapoints, season 2019-20 had an unusually high concentration of midly successful shots in the 25-50 feet range. Season 2018-19, and especially season 2020-21, have a number of shots over wide distances that get increasingly successful the farther they get from the goal, contrary to the logistical regression’s prediction. We suppose these are due to shots in empty nets, in which it makes a lot of sense to shoot over risky, long distances.</p>
 
@@ -264,11 +683,358 @@
 
 <p>The following figure shows the goal percentage of shots as a function of both distance from the net and shot type. Bar heights indicate the goal percentage of each combination. From this figure, it appears shot success varies slightly according to both distance and type. Types wrap-around, tip-in and deflected are particularly efficient, but only in a range about 25 to 50 feet around the goal.</p>
 
+<<<<<<< HEAD
+<p><img src="/public/screenshots/shot_type_and_shot_distance_vs_goal_percentage_season2018-2019.svg" alt="Figure 4" /></p>
+=======
 <p><img src="../public/screenshots/shot_type_and_shot_distance_vs_goal_percentage_season2018-2019.svg" alt="Figure 4" /></p>
+>>>>>>> 9d07755d60bff7c2c645e6af699ed7ab84c90830
 
 <h3 id="44">4.4</h3>
 
-<p>(ANTHONY)</p>
+<h4 id="44i">4.4.i</h4>
+
+<p>We had three options: PandasAI, letting the LLM write pandas code that we run, or letting the LLM call our own pandas functions.
+We picked the third one (validated function calls). We had two reasons:</p>
+
+<ul>
+  <li><strong>Safety.</strong> Nothing the LLM writes gets executed. It only picks a function name and some arguments, so we don’t need a sandbox, and it can’t touch files or credentials.</li>
+  <li><strong>Reuse.</strong> The functions are basically the same filtering and goal % code we already checked for the simple visualizations (goal % = <code class="language-plaintext highlighter-rouge">100 * goals / shots</code>, where shots = shots on goal + goals). So if the LLM picks the right function and arguments, the number is right.</li>
+</ul>
+
+<p>The pipeline looks like this:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>question  -&gt;  Qwen  -&gt;  {"tool": "goal_percentage", "args": {...}}  -&gt;  we validate the JSON + args  -&gt;  our pandas function  -&gt;  answer
+</code></pre></div></div>
+
+<h5 id="tools">Tools</h5>
+
+<table>
+  <thead>
+    <tr>
+      <th>tool</th>
+      <th>what it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">count_events</code></td>
+      <td>number of goals or shots, with filters (season, team, shot type, game type, period), can be grouped</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">goal_percentage</code></td>
+      <td>goal % with the same filters, can be grouped (e.g. by team to compare teams)</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">top_players</code></td>
+      <td>players with the most goals or shots</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">plot_stat</code></td>
+      <td>bar chart of goals / shots / goal % grouped by shot type, team, period or season</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">cannot_answer</code></td>
+      <td>for questions our data can’t answer (passes, hits, assists, …)</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Our conventions: if a question doesn’t say “playoffs”, we use the regular season, and shootout attempts are always removed (they are not real game goals).</p>
+
+<h5 id="prompt">Prompt</h5>
+
+<p>The system prompt (printed in the notebook) has four parts:</p>
+
+<ol>
+  <li><strong>What the dataset contains.</strong> One row per shot on goal or goal, seasons 2016-17 to 2023-24, regular season + playoffs, with the shooter, goalie, shot type, period, coordinates and <code class="language-plaintext highlighter-rouge">is_goal</code>.</li>
+  <li><strong>What it does NOT contain.</strong> Passes, assists, hits, penalties, faceoffs, missed or blocked shots, time on ice, salaries, standings, and anything outside 2016-17 to 2023-24. It also says to use <code class="language-plaintext highlighter-rouge">cannot_answer</code> instead of guessing. We think this part is the most important one: without it, an LLM will happily make up a “top passer”.</li>
+  <li><strong>The tools and their arguments</strong>, plus a few rules (season as <code class="language-plaintext highlighter-rouge">"2020-21"</code>, team as an abbreviation like <code class="language-plaintext highlighter-rouge">"MTL"</code>, and to compare teams you give a list of teams and <code class="language-plaintext highlighter-rouge">group_by="team"</code>).</li>
+  <li><strong>Three examples</strong> (none of them are in the evaluation set), and the instruction to answer with only <code class="language-plaintext highlighter-rouge">{"tool": ..., "args": {...}}</code>.</li>
+</ol>
+
+<h5 id="validation-and-retries">Validation and retries</h5>
+
+<p>Before running anything, we check the LLM’s answer:</p>
+
+<ul>
+  <li>We find the JSON in the output and check that the tool exists and only takes arguments it allows.</li>
+  <li>We clean up the arguments: <code class="language-plaintext highlighter-rouge">"Montréal"</code>, <code class="language-plaintext highlighter-rouge">"Montreal"</code>, <code class="language-plaintext highlighter-rouge">"Canadiens"</code> and <code class="language-plaintext highlighter-rouge">"Habs"</code> all become <code class="language-plaintext highlighter-rouge">MTL</code>; <code class="language-plaintext highlighter-rouge">"2020-21"</code> becomes <code class="language-plaintext highlighter-rouge">20202021</code>; <code class="language-plaintext highlighter-rouge">"wrist shot"</code> becomes <code class="language-plaintext highlighter-rouge">wrist</code>.</li>
+  <li>We reject anything else, for example an unknown team, a season that isn’t in our data, or <code class="language-plaintext highlighter-rouge">event="passes"</code>.</li>
+</ul>
+
+<p>If any of this fails (or pandas raises an error), we send the error message back to Qwen and it gets another try, up to 2 retries. We count those retries for the table in 1.3.</p>
+
+<p>The final answer is printed straight from our pandas result. We don’t ask the LLM to rewrite the number in a sentence, so it can’t change the number.</p>
+
+<h4 id="44ii">4.4.ii</h4>
+
+<p><strong>The example from the question:</strong> “Compare wrist-shot goal percentages for Montréal and Toronto in 2020-21”</p>
+
+<p>Qwen’s output (first try):</p>
+
+<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="nl">"tool"</span><span class="p">:</span><span class="w"> </span><span class="s2">"goal_percentage"</span><span class="p">,</span><span class="w"> </span><span class="nl">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nl">"season"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2020-21"</span><span class="p">,</span><span class="w"> </span><span class="nl">"team"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"MTL"</span><span class="p">,</span><span class="w"> </span><span class="s2">"TOR"</span><span class="p">],</span><span class="w"> </span><span class="nl">"shot_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"wrist"</span><span class="p">,</span><span class="w"> </span><span class="nl">"group_by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"team"</span><span class="p">}}</span><span class="w">
+</span></code></pre></div></div>
+
+<p>Result:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>team</th>
+      <th>shots</th>
+      <th>goals</th>
+      <th>goal %</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>TOR</td>
+      <td>1089</td>
+      <td>117</td>
+      <td>10.74</td>
+    </tr>
+    <tr>
+      <td>MTL</td>
+      <td>1115</td>
+      <td>98</td>
+      <td>8.79</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>We checked it with plain pandas (team ids 8 and 10, regular season, wrist shots, no shootouts) and got the same numbers: MTL 98/1115 = 8.79%, TOR 117/1089 = 10.74%. So Toronto scored on their wrist shots more often than Montréal that season.</p>
+
+<p>We also tried 3 other development questions while writing the prompt:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>question</th>
+      <th>what Qwen did</th>
+      <th>ok?</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>How many shots did the Leafs take in the 2023-24 playoffs?</td>
+      <td><code class="language-plaintext highlighter-rouge">count_events(season="2023-24", event="shots", team="TOR", game_type="playoffs")</code> → 215</td>
+      <td>yes (“Leafs” → TOR)</td>
+    </tr>
+    <tr>
+      <td>Show me a chart of goal percentage by season for snap shots</td>
+      <td><code class="language-plaintext highlighter-rouge">plot_stat(season="2016-17", group_by="season", shot_type="snap", ...)</code></td>
+      <td><strong>no</strong>: only one season (see the discussion)</td>
+    </tr>
+    <tr>
+      <td>Which team had the most hits in 2017-18?</td>
+      <td><code class="language-plaintext highlighter-rouge">cannot_answer("hits are not in the dataset")</code></td>
+      <td>yes</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4 id="44iii">4.4.iii</h4>
+
+<p>We wrote the 8 questions below before working on the prompt, and we never used them to change it.
+The reference answers were computed directly with plain pandas on the tidy dataframe (not with our tool functions, so the check is independent). We also checked some of them by hand. For example, NHL.com also has McDavid with 64 goals in 2022-23 (and Pastrňák second with 61). Our deflected goal % for 2016-17 (19.73%) is also close to the 19.80% we found in the simple visualizations section; the small difference comes from removing playoffs and shootouts here.</p>
+
+<p>How we decided if an answer is correct:</p>
+
+<ul>
+  <li><strong>numbers:</strong> same value as the reference (goal % within 0.01)</li>
+  <li><strong>“which / who” questions:</strong> the top row is the reference answer</li>
+  <li><strong>plots:</strong> the plotted values match the reference, and the plot shows the requested quantity, grouping and season (we also looked at each plot)</li>
+  <li><strong>unanswerable:</strong> the system has to say it can’t answer, not make up a result</li>
+</ul>
+
+<h5 id="questions-and-reference-answers">Questions and reference answers</h5>
+
+<table>
+  <thead>
+    <tr>
+      <th>Q</th>
+      <th>type</th>
+      <th>question</th>
+      <th>reference answer</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>filtering</td>
+      <td>How many goals were scored in the 2017-18 playoffs?</td>
+      <td>496</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>grouping</td>
+      <td>What was the most common type of shot in the 2016-17 season?</td>
+      <td>wrist</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>goal %</td>
+      <td>What was the goal percentage of deflected shots in 2016-17?</td>
+      <td>19.73%</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>filtering + goal %</td>
+      <td>What was Boston’s goal percentage on slap shots in 2019-20?</td>
+      <td>9.84%</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>grouping</td>
+      <td>Who scored the most goals in the 2022-23 regular season?</td>
+      <td>Connor McDavid, 64</td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td>plot</td>
+      <td>Plot the goal percentage of each shot type for the 2018-19 season.</td>
+      <td>tip-in 17.16, deflected 16.24, backhand 11.35, snap 10.19, wrist 8.89, wrap-around 7.12, slap 6.41</td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td>plot + filtering</td>
+      <td>Make a bar chart of Toronto’s goals per period in 2022-23.</td>
+      <td>P1: 82, P2: 108, P3: 81, OT: 7</td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td>unanswerable</td>
+      <td>Which player made the most passes in 2019-20?</td>
+      <td>can’t answer (passes are not tracked)</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4 id="results">Results</h4>
+
+<table>
+  <thead>
+    <tr>
+      <th>Q</th>
+      <th>type</th>
+      <th>Qwen’s call</th>
+      <th>first attempt executed</th>
+      <th>final answer correct</th>
+      <th>retries</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>filtering</td>
+      <td><code class="language-plaintext highlighter-rouge">count_events(season="2017-18", event="goals", game_type="playoffs")</code> → 496</td>
+      <td>✅</td>
+      <td>✅</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>grouping</td>
+      <td><code class="language-plaintext highlighter-rouge">count_events(season="2016-17", event="shots", group_by="shot_type")</code> → wrist (38363 shots)</td>
+      <td>✅</td>
+      <td>✅</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>goal %</td>
+      <td><code class="language-plaintext highlighter-rouge">goal_percentage(season="2016-17", shot_type="deflected")</code> → 19.73</td>
+      <td>✅</td>
+      <td>✅</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>filtering + goal %</td>
+      <td><code class="language-plaintext highlighter-rouge">goal_percentage(season="2019-20", team="BOS", shot_type="slap")</code> → 9.84</td>
+      <td>✅</td>
+      <td>✅</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>grouping</td>
+      <td><code class="language-plaintext highlighter-rouge">top_players(season="2022-23", stat="goals", n=5)</code> → McDavid 64</td>
+      <td>✅</td>
+      <td>✅</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td>plot</td>
+      <td><code class="language-plaintext highlighter-rouge">plot_stat(season="2018-19", stat="goal_percentage", group_by="shot_type")</code></td>
+      <td>✅</td>
+      <td>✅</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td>plot + filtering</td>
+      <td><code class="language-plaintext highlighter-rouge">plot_stat(season="2022-23", stat="goals", group_by="period", team="TOR")</code></td>
+      <td>✅</td>
+      <td>✅</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td>unanswerable</td>
+      <td><code class="language-plaintext highlighter-rouge">cannot_answer("passes are not in the dataset")</code></td>
+      <td>✅</td>
+      <td>✅</td>
+      <td>0</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>Total: 8/8 executed on the first attempt, 8/8 correct, 0 retries.</strong></p>
+
+<p>The two plots from the evaluation:</p>
+
+<p><strong>Q6: goal % by shot type, 2018-19.</strong> It shows the right quantity (goal %), grouping (shot type) and season, and the bar heights match the reference.</p>
+
+<p><img src="/public/screenshots/q4_4_eval_q6_goal_pct_by_shot_type_2018-19.png" alt="Q6 – goal percentage by shot type 2018-19" /></p>
+
+<p><strong>Q7: Toronto goals per period, 2022-23.</strong> It shows the right quantity (goals), grouping (period), team and season. Period 4 is overtime.</p>
+
+<p><img src="/public/screenshots/q4_4_eval_q7_tor_goals_per_period_2022-23.png" alt="Q7 – Toronto goals per period 2022-23" /></p>
+
+<h4 id="success-q4-boston-slap-shots-in-2019-20">Success: Q4 (Boston slap shots in 2019-20)</h4>
+
+<p>This question mixes three filters: a team written as a city name, a shot type written in plain English and a season written as “2019-20”.
+Qwen only had to pick <code class="language-plaintext highlighter-rouge">goal_percentage</code> and fill in <code class="language-plaintext highlighter-rouge">team="BOS"</code>, <code class="language-plaintext highlighter-rouge">shot_type="slap"</code> and <code class="language-plaintext highlighter-rouge">season="2019-20"</code>, and it got all of them on the first try. Our code then turned the season into <code class="language-plaintext highlighter-rouge">20192020</code> and computed 9.84%, exactly the reference.</p>
+
+<p>This is the strong point of using validated function calls instead of letting the LLM answer by itself: Qwen never writes the number, it only decides <em>what</em> to compute. So if the call is right, the number is right (it can’t round it, mix up two seasons, or invent a value).
+Q8 also worked like we wanted: because the prompt lists what is <strong>not</strong> in the data, Qwen said passes aren’t tracked instead of inventing a “best passer”.</p>
+
+<h4 id="limitation-questions-that-need-more-than-one-step">Limitation: questions that need more than one step</h4>
+
+<p>Since all 8 evaluation questions passed, we tested a harder question:</p>
+
+<blockquote>
+  <p>“Which shot type has a bigger goal percentage in the playoffs than in the regular season, for Montréal between 2016-17 and 2020-21?”</p>
+</blockquote>
+
+<p>To answer it you need <strong>two</strong> queries (regular season and playoffs) and then a comparison. Qwen made a single call:</p>
+
+<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="nl">"tool"</span><span class="p">:</span><span class="w"> </span><span class="s2">"goal_percentage"</span><span class="p">,</span><span class="w"> </span><span class="nl">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nl">"season"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"2016-17"</span><span class="p">,</span><span class="w"> </span><span class="s2">"2017-18"</span><span class="p">,</span><span class="w"> </span><span class="s2">"2018-19"</span><span class="p">,</span><span class="w"> </span><span class="s2">"2019-20"</span><span class="p">,</span><span class="w"> </span><span class="s2">"2020-21"</span><span class="p">],</span><span class="w"> </span><span class="nl">"team"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MTL"</span><span class="p">,</span><span class="w"> </span><span class="nl">"game_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"regular"</span><span class="p">,</span><span class="w"> </span><span class="nl">"group_by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"shot_type"</span><span class="p">}}</span><span class="w">
+</span></code></pre></div></div>
+
+<p>It got the team and all 5 seasons right, but it only computed the <strong>regular season</strong> table (deflected 19.48%, tip-in 13.81%, backhand 11.07%, …) and never looked at the playoffs. So it doesn’t answer the question.
+The code ran without any error, so it counts as “executed on the first attempt” even though the answer is wrong. Our retry system only catches errors, not answers that run fine but don’t fully answer the question.</p>
+
+<p>The reason is how we designed it: the system is allowed <strong>one</strong> tool call per question, and none of our tools compares two game types.
+To fix it we could (1) add a tool for this kind of comparison (e.g. a <code class="language-plaintext highlighter-rouge">compare</code> argument with <code class="language-plaintext highlighter-rouge">game_type</code> as the grouping), or (2) let Qwen make several calls and then combine the results, which needs a smarter loop and more checks.</p>
+
+<p>We saw a similar problem with one of our development questions, “Show me a chart of goal percentage by season for snap shots”. The question doesn’t give a season, so Qwen just picked <code class="language-plaintext highlighter-rouge">"2016-17"</code>, and the “by season” chart ended up with a single bar:</p>
+
+<p><img src="/public/screenshots/q4_4_dev_snap_by_season.png" alt="Development question – snap shots by season, only one season was used" /></p>
+
+<p>A better answer would have used all 8 seasons (the tool accepts a list of seasons). A simple fix would be to add a rule to the prompt like “if no season is given, use all seasons 2016-17 to 2023-24”. Also, the x-axis shows <code class="language-plaintext highlighter-rouge">20162017</code> instead of <code class="language-plaintext highlighter-rouge">2016-17</code>, which we should clean up in <code class="language-plaintext highlighter-rouge">plot_stat</code>.</p>
 
 <h2 id="5-advanced-visualisations">5. Advanced visualisations</h2>
 

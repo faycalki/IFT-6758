@@ -4,7 +4,11 @@
  <title>IFT6758 Blog: Team 3</title>
  <link href="http://localhost:4000/atom.xml" rel="self"/>
  <link href="http://localhost:4000/"/>
+<<<<<<< HEAD
+ <updated>2026-10-19T22:27:04-04:00</updated>
+=======
  <updated>2026-10-19T22:12:02-04:00</updated>
+>>>>>>> 9d07755d60bff7c2c645e6af699ed7ab84c90830
  <id>http://localhost:4000</id>
  <author>
    <name>Manuel Archambault, Faycal Kilali, and Anthony Nguyen</name>
@@ -119,15 +123,17 @@
 
 &lt;h3 id=&quot;12&quot;&gt;1.2&lt;/h3&gt;
 
-&lt;p&gt;…&lt;/p&gt;
+&lt;p&gt;We ran the same three tests on our manual function and on the LLM-generated class (iteration X), each with its own empty cache folder. To count network calls, we wrapped requests.get with unittest.mock.patch(wraps=…). For a known game (2017020001, WPG vs TOR), both made exactly one request, saved a valid JSON file, and returned the same data as a direct API call. Asking for the same game again made zero requests and loaded identical data from disk. For a game that doesn’t exist (2017029999), both returned None without crashing and cached nothing. The tests also caught a gap in our own code: the original manual function only cached games and never returned them, so we added a load step at the end. Earlier LLM iterations needed more fixes. For example, iteration 3 saved the cache with str() and read it back with eval(), so the file wasn’t valid JSON.&lt;/p&gt;
+
+&lt;p&gt;&lt;img src=&quot;/public/screenshots/question1.2.png&quot; alt=&quot;Question 1.2&quot; /&gt;&lt;/p&gt;
 
 &lt;h2 id=&quot;question-2-interactive-debugging-tool&quot;&gt;Question 2: Interactive debugging tool&lt;/h2&gt;
 
 &lt;p&gt;The interactive debugging tool enables the user to observe play-by-play events in games across seasons with the option of observing regular season or playoff games. The locations of the events with coordinates are drawn on an ice rink image.  Below are two screenshots of the tool.&lt;/p&gt;
 
-&lt;p&gt;&lt;img src=&quot;../public/screenshots/debugging-tool-1.png&quot; alt=&quot;Interactive debugging tool&quot; /&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;/public/screenshots/debugging-tool-1.png&quot; alt=&quot;Interactive debugging tool&quot; /&gt;&lt;/p&gt;
 
-&lt;p&gt;&lt;img src=&quot;../public/screenshots/debugging-tool-2.png&quot; alt=&quot;Interactive debugging tool&quot; /&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;/public/screenshots/debugging-tool-2.png&quot; alt=&quot;Interactive debugging tool&quot; /&gt;&lt;/p&gt;
 
 &lt;h2 id=&quot;question-3-tidy-data&quot;&gt;Question 3: Tidy data&lt;/h2&gt;
 
@@ -135,7 +141,7 @@
 
 &lt;p&gt;Here is a snippet of our final dataframe using &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;head(10)&lt;/code&gt;.&lt;/p&gt;
 
-&lt;p&gt;&lt;img src=&quot;../public/screenshots/dataframe_screenshot.png&quot; alt=&quot;Dataframe screenshot&quot; /&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;/public/screenshots/dataframe_screenshot.png&quot; alt=&quot;Dataframe screenshot&quot; /&gt;&lt;/p&gt;
 
 &lt;p&gt;Notice there is no “strength” field in the NHL API anymore, which is why we derived it ourselves. We used the &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;situationCode&lt;/code&gt; field, which records the situation on players on the ice at any given time with a 4-digit code in which the second and third digits represent the number of skaters of the away and home teams respectively.&lt;/p&gt;
 
@@ -155,7 +161,407 @@
 
 &lt;h3 id=&quot;32&quot;&gt;3.2&lt;/h3&gt;
 
-&lt;p&gt;(ANTHONY)&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Rebound.&lt;/strong&gt; A rebound is a second-chance shot taken after the goalie saves a shot but the puck stays in play, often while the goalie is out of position. We flag a shot or goal as a rebound when the event immediately before it in the game’s full play sequence is a shot on goal by the same team, in the same period, at most 3 seconds earlier (comparing &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;timeInPeriod&lt;/code&gt; converted to seconds). Using the full sequence matters: the game clock stops during stoppages, so a save, a whistle, a faceoff and a new shot can be only a second apart on the clock. Requiring the previous event to be the saved shot itself rules these out.&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;Score differential.&lt;/strong&gt; For each shot, we compute the shooting team’s goals minus its opponent’s goals &lt;em&gt;before&lt;/em&gt; the event. We do this by counting earlier goal events in the same game, excluding the current goal and shootout goals. This captures game state better than a raw goal count. Trailing teams tend to take more risks and generate more shots, while leading teams play more defensively.&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;Time since last goal.&lt;/strong&gt; We convert each event to elapsed game seconds, &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;(period − 1) × 1200 + seconds into the period&lt;/code&gt;, and subtract the time of the most recent goal in the game. We could also split this into time since the shooting team scored and time since it conceded. Shots before the first goal have no previous goal, so we leave the value missing. This feature could reveal momentum after scoring, or defensive lapses right after conceding.&lt;/p&gt;
+
+&lt;h4 id=&quot;32i-llm-generated-rebound-feature&quot;&gt;3.2.i LLM-generated rebound feature&lt;/h4&gt;
+
+&lt;p&gt;We gave Qwen only the basic definition (a shot or goal within 3 seconds of a previous shot on goal by the same team), without mentioning the edge cases, and ran its function and ours on the same 8 hand-made test games.&lt;/p&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;Test&lt;/th&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;Expected&lt;/th&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;Manual&lt;/th&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;LLM&lt;/th&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;LLM correct?&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Same team, 2 s after save&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;True&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;True&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;True&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;✅&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Rebound goal (3 s after save)&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;True&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;True&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;❌&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;4 s after save&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;✅&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Other team&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;✅&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Unsorted input&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;True&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;True&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;True&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;✅&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Stoppage + faceoff between&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;True&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;❌&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Shot after a goal&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;✅&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Across periods&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;✅&lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;p&gt;The LLM-generated &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;add_rebound&lt;/code&gt; passed 6 of our 8 edge-case tests: it correctly handled the time threshold, team matching, unsorted input, period boundaries and goals as the preceding event. It failed two: it did not flag a goal scored 3 s after a save [as a strict &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;&amp;lt; 3&lt;/code&gt; / by only considering shots-on-goal], and it flagged a shot taken right after a stoppage and faceoff as a rebound, because it matches the last saved shot regardless of the events in between, and the game clock stops during stoppages. Our implementation passed all 8 tests.&lt;/p&gt;
+
+&lt;h4 id=&quot;32ii-data-cleaning-redone-with-an-llm&quot;&gt;3.2.ii Data cleaning redone with an LLM&lt;/h4&gt;
+
+&lt;p&gt;We asked Qwen to rewrite our cleaning function from the assignment’s specification and one trimmed sample game. On the 2016-17 games we compared (4,798 events), its output had the same rows, unique (game_id, event_id) keys, coordinates, goalies, shot types and goal flags as ours. It differed in three places. First, all 497 goals had the wrong shooter, because goal events store the shooter in &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;scoringPlayerId&lt;/code&gt; rather than &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;shootingPlayerId&lt;/code&gt;, which the model did not pick up from the sample. Second, about 20% of strength labels differed, with power plays and shorthanded situations largely inverted: the model read the &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;situationCode&lt;/code&gt; from the wrong team’s perspective [and labelled 4-on-4 as shorthanded]. Third, it flagged 148 empty-net events versus our 22, mostly non-goal shots [taken by a team that had pulled its own goalie / shootout attempts]. The LLM got the structure of the pipeline right quickly, but the domain-specific details all needed manual verification. The comparison also exposed issues in our own version: shootout events are still included, and [pulled-goalie situations are labelled as power plays].&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;Overview&lt;/strong&gt;&lt;/p&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;Check&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;Manual&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;LLM&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Rows&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;4798&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;4798&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Duplicate (game_id, event_id) keys&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Rows in season 2016-17&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;4798&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;4798&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Events found in both&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;4798&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;4798&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;Events found in only one&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;p&gt;Columns only in our version: &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;home_team&lt;/code&gt;, &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;home_team_side&lt;/code&gt;, &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;situation_code&lt;/code&gt;, &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;x_normalized&lt;/code&gt;, &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;y_normalized&lt;/code&gt;. Columns only in the LLM’s version: none.&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;Mismatches per column&lt;/strong&gt;&lt;/p&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;Column&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;Mismatches&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;% of events&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;strength&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;953&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;19.86&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;shooting_player&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;497&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;10.36&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;empty_net&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;126&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;2.63&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;event_type&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0.00&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;period&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0.00&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;period_type&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0.00&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;time_in_period&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0.00&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;x&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0.00&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;y&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0.00&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;team&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0.00&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;shot_type&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0.00&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;season_id&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0.00&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;goalie&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0.00&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;is_goal&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0.00&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;game_type&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;0.00&lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;p&gt;&lt;strong&gt;Value counts&lt;/strong&gt;&lt;/p&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;strength&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;Manual&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;LLM&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;even&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;3737&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;3632&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;power_play&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;912&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;104&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;shorthanded&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;149&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;1062&lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;empty_net&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;Manual&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;LLM&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;4776&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;4650&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;True&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;22&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;148&lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;period_type&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;Manual&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;LLM&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;REG&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;4698&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;4698&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;OT&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;61&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;61&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;SO&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;39&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;39&lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;is_goal&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;Manual&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;LLM&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;False&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;4301&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;4301&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;True&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;497&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;497&lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;p&gt;&lt;strong&gt;Examples of strength mismatches&lt;/strong&gt;&lt;/p&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;game_id&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;event_id&lt;/th&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;situation_code&lt;/th&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;strength (manual)&lt;/th&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;strength (LLM)&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;2016020001&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;259&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;1541&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;power_play&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;shorthanded&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;2016020001&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;261&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;1541&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;power_play&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;shorthanded&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;2016020001&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;269&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;1451&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;power_play&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;shorthanded&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;2016020001&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;272&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;1451&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;power_play&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;shorthanded&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;2016020001&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;274&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;1451&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;power_play&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;shorthanded&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;2016020001&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;293&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;1441&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;even&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;shorthanded&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;2016020001&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;294&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;1441&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;even&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;shorthanded&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;2016020001&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;300&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;1541&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;power_play&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;shorthanded&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;2016020001&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;459&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;1541&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;power_play&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;shorthanded&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;2016020001&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;462&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;1541&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;power_play&lt;/td&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt;shorthanded&lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
 
 &lt;h2 id=&quot;question-4-simple-visualisations&quot;&gt;Question 4: Simple visualisations&lt;/h2&gt;
 
@@ -163,15 +569,27 @@
 
 &lt;p&gt;Here is a figure comparing the shot types over all teams during the 2016-17 season, with the number of goals overlaid in orange. The most dangerous type of shot appears to be deflected, with a success (goal) rate of 19.80%. The most common type of shot is clearly the wrist. We chose this figure because bar plots are quite good for showing categorical variables (and thus, features), and they are clear for showing the distinction of the conditions on the variables (e.g; whether a shot was a goal or not) through overlaying the bars on each other. Furthemore, there is nothing to fit a curve into for this question, so this remains a decent way to view the differences between the shot types and their goals.&lt;/p&gt;
 
+<<<<<<< HEAD
+&lt;p&gt;&lt;img src=&quot;/public/screenshots/Overlayed_goals_overtop_number_of_shots_season_2016-2017.svg&quot; alt=&quot;Figure 1&quot; /&gt;&lt;/p&gt;
+=======
 &lt;p&gt;&lt;img src=&quot;../public/screenshots/Overlayed_goals_overtop_number_of_shots_season_2016-2017.svg&quot; alt=&quot;Figure 1&quot; /&gt;&lt;/p&gt;
+>>>>>>> 9d07755d60bff7c2c645e6af699ed7ab84c90830
 
 &lt;h3 id=&quot;42&quot;&gt;4.2&lt;/h3&gt;
 
 &lt;p&gt;The following three figures show the relationship between the distance a shot was taken and the chance it was a goal for seasons 2018-19 to 2020-21. The x axis is the distance from the goal, calculated from the provided coordinates, and the y axis is the percentage of successful shots, i.e. goals. Orange dots represent binned datapoints and the blue line is the logistical regression curve fitted over the datapoints. We chose this figure in order to better extrapolate to additional data.&lt;/p&gt;
 
+<<<<<<< HEAD
+&lt;p&gt;&lt;img src=&quot;/public/screenshots/shot_distance_vs_goal_percentage_20182019.svg&quot; alt=&quot;Figure 2&quot; /&gt;&lt;/p&gt;
+
+&lt;p&gt;&lt;img src=&quot;/public/screenshots/shot_distance_vs_goal_percentage_20192020.svg&quot; alt=&quot;Figure 3&quot; /&gt;&lt;/p&gt;
+
+&lt;p&gt;&lt;img src=&quot;/public/screenshots/shot_distance_vs_goal_percentage_20202021.svg&quot; alt=&quot;Figure 4&quot; /&gt;&lt;/p&gt;
+=======
 &lt;p&gt;&lt;img src=&quot;../public/screenshots/shot_distance_vs_goal_percentage_20182019.svg&quot; alt=&quot;Figure 2&quot; /&gt;
 &lt;img src=&quot;../public/screenshots/shot_distance_vs_goal_percentage_20192020.svg&quot; alt=&quot;Figure 3&quot; /&gt;
 &lt;img src=&quot;../public/screenshots/shot_distance_vs_goal_percentage_20202021.svg&quot; alt=&quot;Figure 4&quot; /&gt;&lt;/p&gt;
+>>>>>>> 9d07755d60bff7c2c645e6af699ed7ab84c90830
 
 &lt;p&gt;There has been some change over the years. While both seasons 2018-19 and 2020-21 show well-distributed datapoints, season 2019-20 had an unusually high concentration of midly successful shots in the 25-50 feet range. Season 2018-19, and especially season 2020-21, have a number of shots over wide distances that get increasingly successful the farther they get from the goal, contrary to the logistical regression’s prediction. We suppose these are due to shots in empty nets, in which it makes a lot of sense to shoot over risky, long distances.&lt;/p&gt;
 
@@ -179,11 +597,358 @@
 
 &lt;p&gt;The following figure shows the goal percentage of shots as a function of both distance from the net and shot type. Bar heights indicate the goal percentage of each combination. From this figure, it appears shot success varies slightly according to both distance and type. Types wrap-around, tip-in and deflected are particularly efficient, but only in a range about 25 to 50 feet around the goal.&lt;/p&gt;
 
+<<<<<<< HEAD
+&lt;p&gt;&lt;img src=&quot;/public/screenshots/shot_type_and_shot_distance_vs_goal_percentage_season2018-2019.svg&quot; alt=&quot;Figure 4&quot; /&gt;&lt;/p&gt;
+=======
 &lt;p&gt;&lt;img src=&quot;../public/screenshots/shot_type_and_shot_distance_vs_goal_percentage_season2018-2019.svg&quot; alt=&quot;Figure 4&quot; /&gt;&lt;/p&gt;
+>>>>>>> 9d07755d60bff7c2c645e6af699ed7ab84c90830
 
 &lt;h3 id=&quot;44&quot;&gt;4.4&lt;/h3&gt;
 
-&lt;p&gt;(ANTHONY)&lt;/p&gt;
+&lt;h4 id=&quot;44i&quot;&gt;4.4.i&lt;/h4&gt;
+
+&lt;p&gt;We had three options: PandasAI, letting the LLM write pandas code that we run, or letting the LLM call our own pandas functions.
+We picked the third one (validated function calls). We had two reasons:&lt;/p&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Safety.&lt;/strong&gt; Nothing the LLM writes gets executed. It only picks a function name and some arguments, so we don’t need a sandbox, and it can’t touch files or credentials.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Reuse.&lt;/strong&gt; The functions are basically the same filtering and goal % code we already checked for the simple visualizations (goal % = &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;100 * goals / shots&lt;/code&gt;, where shots = shots on goal + goals). So if the LLM picks the right function and arguments, the number is right.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;The pipeline looks like this:&lt;/p&gt;
+
+&lt;div class=&quot;language-plaintext highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;question  -&amp;gt;  Qwen  -&amp;gt;  {&quot;tool&quot;: &quot;goal_percentage&quot;, &quot;args&quot;: {...}}  -&amp;gt;  we validate the JSON + args  -&amp;gt;  our pandas function  -&amp;gt;  answer
+&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;h5 id=&quot;tools&quot;&gt;Tools&lt;/h5&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th&gt;tool&lt;/th&gt;
+      &lt;th&gt;what it does&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;count_events&lt;/code&gt;&lt;/td&gt;
+      &lt;td&gt;number of goals or shots, with filters (season, team, shot type, game type, period), can be grouped&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;goal_percentage&lt;/code&gt;&lt;/td&gt;
+      &lt;td&gt;goal % with the same filters, can be grouped (e.g. by team to compare teams)&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;top_players&lt;/code&gt;&lt;/td&gt;
+      &lt;td&gt;players with the most goals or shots&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;plot_stat&lt;/code&gt;&lt;/td&gt;
+      &lt;td&gt;bar chart of goals / shots / goal % grouped by shot type, team, period or season&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;cannot_answer&lt;/code&gt;&lt;/td&gt;
+      &lt;td&gt;for questions our data can’t answer (passes, hits, assists, …)&lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;p&gt;Our conventions: if a question doesn’t say “playoffs”, we use the regular season, and shootout attempts are always removed (they are not real game goals).&lt;/p&gt;
+
+&lt;h5 id=&quot;prompt&quot;&gt;Prompt&lt;/h5&gt;
+
+&lt;p&gt;The system prompt (printed in the notebook) has four parts:&lt;/p&gt;
+
+&lt;ol&gt;
+  &lt;li&gt;&lt;strong&gt;What the dataset contains.&lt;/strong&gt; One row per shot on goal or goal, seasons 2016-17 to 2023-24, regular season + playoffs, with the shooter, goalie, shot type, period, coordinates and &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;is_goal&lt;/code&gt;.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;What it does NOT contain.&lt;/strong&gt; Passes, assists, hits, penalties, faceoffs, missed or blocked shots, time on ice, salaries, standings, and anything outside 2016-17 to 2023-24. It also says to use &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;cannot_answer&lt;/code&gt; instead of guessing. We think this part is the most important one: without it, an LLM will happily make up a “top passer”.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;The tools and their arguments&lt;/strong&gt;, plus a few rules (season as &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;&quot;2020-21&quot;&lt;/code&gt;, team as an abbreviation like &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;&quot;MTL&quot;&lt;/code&gt;, and to compare teams you give a list of teams and &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;group_by=&quot;team&quot;&lt;/code&gt;).&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Three examples&lt;/strong&gt; (none of them are in the evaluation set), and the instruction to answer with only &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;{&quot;tool&quot;: ..., &quot;args&quot;: {...}}&lt;/code&gt;.&lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;h5 id=&quot;validation-and-retries&quot;&gt;Validation and retries&lt;/h5&gt;
+
+&lt;p&gt;Before running anything, we check the LLM’s answer:&lt;/p&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;We find the JSON in the output and check that the tool exists and only takes arguments it allows.&lt;/li&gt;
+  &lt;li&gt;We clean up the arguments: &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;&quot;Montréal&quot;&lt;/code&gt;, &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;&quot;Montreal&quot;&lt;/code&gt;, &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;&quot;Canadiens&quot;&lt;/code&gt; and &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;&quot;Habs&quot;&lt;/code&gt; all become &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;MTL&lt;/code&gt;; &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;&quot;2020-21&quot;&lt;/code&gt; becomes &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;20202021&lt;/code&gt;; &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;&quot;wrist shot&quot;&lt;/code&gt; becomes &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;wrist&lt;/code&gt;.&lt;/li&gt;
+  &lt;li&gt;We reject anything else, for example an unknown team, a season that isn’t in our data, or &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;event=&quot;passes&quot;&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;If any of this fails (or pandas raises an error), we send the error message back to Qwen and it gets another try, up to 2 retries. We count those retries for the table in 1.3.&lt;/p&gt;
+
+&lt;p&gt;The final answer is printed straight from our pandas result. We don’t ask the LLM to rewrite the number in a sentence, so it can’t change the number.&lt;/p&gt;
+
+&lt;h4 id=&quot;44ii&quot;&gt;4.4.ii&lt;/h4&gt;
+
+&lt;p&gt;&lt;strong&gt;The example from the question:&lt;/strong&gt; “Compare wrist-shot goal percentages for Montréal and Toronto in 2020-21”&lt;/p&gt;
+
+&lt;p&gt;Qwen’s output (first try):&lt;/p&gt;
+
+&lt;div class=&quot;language-json highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;&lt;span class=&quot;p&quot;&gt;{&lt;/span&gt;&lt;span class=&quot;nl&quot;&gt;&quot;tool&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;goal_percentage&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nl&quot;&gt;&quot;args&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;{&lt;/span&gt;&lt;span class=&quot;nl&quot;&gt;&quot;season&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;2020-21&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nl&quot;&gt;&quot;team&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;MTL&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;TOR&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;],&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nl&quot;&gt;&quot;shot_type&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;wrist&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nl&quot;&gt;&quot;group_by&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;team&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;}}&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
+&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;p&gt;Result:&lt;/p&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th&gt;team&lt;/th&gt;
+      &lt;th&gt;shots&lt;/th&gt;
+      &lt;th&gt;goals&lt;/th&gt;
+      &lt;th&gt;goal %&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td&gt;TOR&lt;/td&gt;
+      &lt;td&gt;1089&lt;/td&gt;
+      &lt;td&gt;117&lt;/td&gt;
+      &lt;td&gt;10.74&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;MTL&lt;/td&gt;
+      &lt;td&gt;1115&lt;/td&gt;
+      &lt;td&gt;98&lt;/td&gt;
+      &lt;td&gt;8.79&lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;p&gt;We checked it with plain pandas (team ids 8 and 10, regular season, wrist shots, no shootouts) and got the same numbers: MTL 98/1115 = 8.79%, TOR 117/1089 = 10.74%. So Toronto scored on their wrist shots more often than Montréal that season.&lt;/p&gt;
+
+&lt;p&gt;We also tried 3 other development questions while writing the prompt:&lt;/p&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th&gt;question&lt;/th&gt;
+      &lt;th&gt;what Qwen did&lt;/th&gt;
+      &lt;th&gt;ok?&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td&gt;How many shots did the Leafs take in the 2023-24 playoffs?&lt;/td&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;count_events(season=&quot;2023-24&quot;, event=&quot;shots&quot;, team=&quot;TOR&quot;, game_type=&quot;playoffs&quot;)&lt;/code&gt; → 215&lt;/td&gt;
+      &lt;td&gt;yes (“Leafs” → TOR)&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;Show me a chart of goal percentage by season for snap shots&lt;/td&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;plot_stat(season=&quot;2016-17&quot;, group_by=&quot;season&quot;, shot_type=&quot;snap&quot;, ...)&lt;/code&gt;&lt;/td&gt;
+      &lt;td&gt;&lt;strong&gt;no&lt;/strong&gt;: only one season (see the discussion)&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;Which team had the most hits in 2017-18?&lt;/td&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;cannot_answer(&quot;hits are not in the dataset&quot;)&lt;/code&gt;&lt;/td&gt;
+      &lt;td&gt;yes&lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;h4 id=&quot;44iii&quot;&gt;4.4.iii&lt;/h4&gt;
+
+&lt;p&gt;We wrote the 8 questions below before working on the prompt, and we never used them to change it.
+The reference answers were computed directly with plain pandas on the tidy dataframe (not with our tool functions, so the check is independent). We also checked some of them by hand. For example, NHL.com also has McDavid with 64 goals in 2022-23 (and Pastrňák second with 61). Our deflected goal % for 2016-17 (19.73%) is also close to the 19.80% we found in the simple visualizations section; the small difference comes from removing playoffs and shootouts here.&lt;/p&gt;
+
+&lt;p&gt;How we decided if an answer is correct:&lt;/p&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;numbers:&lt;/strong&gt; same value as the reference (goal % within 0.01)&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;“which / who” questions:&lt;/strong&gt; the top row is the reference answer&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;plots:&lt;/strong&gt; the plotted values match the reference, and the plot shows the requested quantity, grouping and season (we also looked at each plot)&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;unanswerable:&lt;/strong&gt; the system has to say it can’t answer, not make up a result&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h5 id=&quot;questions-and-reference-answers&quot;&gt;Questions and reference answers&lt;/h5&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th&gt;Q&lt;/th&gt;
+      &lt;th&gt;type&lt;/th&gt;
+      &lt;th&gt;question&lt;/th&gt;
+      &lt;th&gt;reference answer&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td&gt;1&lt;/td&gt;
+      &lt;td&gt;filtering&lt;/td&gt;
+      &lt;td&gt;How many goals were scored in the 2017-18 playoffs?&lt;/td&gt;
+      &lt;td&gt;496&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;2&lt;/td&gt;
+      &lt;td&gt;grouping&lt;/td&gt;
+      &lt;td&gt;What was the most common type of shot in the 2016-17 season?&lt;/td&gt;
+      &lt;td&gt;wrist&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;3&lt;/td&gt;
+      &lt;td&gt;goal %&lt;/td&gt;
+      &lt;td&gt;What was the goal percentage of deflected shots in 2016-17?&lt;/td&gt;
+      &lt;td&gt;19.73%&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;4&lt;/td&gt;
+      &lt;td&gt;filtering + goal %&lt;/td&gt;
+      &lt;td&gt;What was Boston’s goal percentage on slap shots in 2019-20?&lt;/td&gt;
+      &lt;td&gt;9.84%&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;5&lt;/td&gt;
+      &lt;td&gt;grouping&lt;/td&gt;
+      &lt;td&gt;Who scored the most goals in the 2022-23 regular season?&lt;/td&gt;
+      &lt;td&gt;Connor McDavid, 64&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;6&lt;/td&gt;
+      &lt;td&gt;plot&lt;/td&gt;
+      &lt;td&gt;Plot the goal percentage of each shot type for the 2018-19 season.&lt;/td&gt;
+      &lt;td&gt;tip-in 17.16, deflected 16.24, backhand 11.35, snap 10.19, wrist 8.89, wrap-around 7.12, slap 6.41&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;7&lt;/td&gt;
+      &lt;td&gt;plot + filtering&lt;/td&gt;
+      &lt;td&gt;Make a bar chart of Toronto’s goals per period in 2022-23.&lt;/td&gt;
+      &lt;td&gt;P1: 82, P2: 108, P3: 81, OT: 7&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;8&lt;/td&gt;
+      &lt;td&gt;unanswerable&lt;/td&gt;
+      &lt;td&gt;Which player made the most passes in 2019-20?&lt;/td&gt;
+      &lt;td&gt;can’t answer (passes are not tracked)&lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;h4 id=&quot;results&quot;&gt;Results&lt;/h4&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th&gt;Q&lt;/th&gt;
+      &lt;th&gt;type&lt;/th&gt;
+      &lt;th&gt;Qwen’s call&lt;/th&gt;
+      &lt;th&gt;first attempt executed&lt;/th&gt;
+      &lt;th&gt;final answer correct&lt;/th&gt;
+      &lt;th&gt;retries&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td&gt;1&lt;/td&gt;
+      &lt;td&gt;filtering&lt;/td&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;count_events(season=&quot;2017-18&quot;, event=&quot;goals&quot;, game_type=&quot;playoffs&quot;)&lt;/code&gt; → 496&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;0&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;2&lt;/td&gt;
+      &lt;td&gt;grouping&lt;/td&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;count_events(season=&quot;2016-17&quot;, event=&quot;shots&quot;, group_by=&quot;shot_type&quot;)&lt;/code&gt; → wrist (38363 shots)&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;0&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;3&lt;/td&gt;
+      &lt;td&gt;goal %&lt;/td&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;goal_percentage(season=&quot;2016-17&quot;, shot_type=&quot;deflected&quot;)&lt;/code&gt; → 19.73&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;0&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;4&lt;/td&gt;
+      &lt;td&gt;filtering + goal %&lt;/td&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;goal_percentage(season=&quot;2019-20&quot;, team=&quot;BOS&quot;, shot_type=&quot;slap&quot;)&lt;/code&gt; → 9.84&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;0&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;5&lt;/td&gt;
+      &lt;td&gt;grouping&lt;/td&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;top_players(season=&quot;2022-23&quot;, stat=&quot;goals&quot;, n=5)&lt;/code&gt; → McDavid 64&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;0&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;6&lt;/td&gt;
+      &lt;td&gt;plot&lt;/td&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;plot_stat(season=&quot;2018-19&quot;, stat=&quot;goal_percentage&quot;, group_by=&quot;shot_type&quot;)&lt;/code&gt;&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;0&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;7&lt;/td&gt;
+      &lt;td&gt;plot + filtering&lt;/td&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;plot_stat(season=&quot;2022-23&quot;, stat=&quot;goals&quot;, group_by=&quot;period&quot;, team=&quot;TOR&quot;)&lt;/code&gt;&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;0&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;8&lt;/td&gt;
+      &lt;td&gt;unanswerable&lt;/td&gt;
+      &lt;td&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;cannot_answer(&quot;passes are not in the dataset&quot;)&lt;/code&gt;&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;✅&lt;/td&gt;
+      &lt;td&gt;0&lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;p&gt;&lt;strong&gt;Total: 8/8 executed on the first attempt, 8/8 correct, 0 retries.&lt;/strong&gt;&lt;/p&gt;
+
+&lt;p&gt;The two plots from the evaluation:&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;Q6: goal % by shot type, 2018-19.&lt;/strong&gt; It shows the right quantity (goal %), grouping (shot type) and season, and the bar heights match the reference.&lt;/p&gt;
+
+&lt;p&gt;&lt;img src=&quot;/public/screenshots/q4_4_eval_q6_goal_pct_by_shot_type_2018-19.png&quot; alt=&quot;Q6 – goal percentage by shot type 2018-19&quot; /&gt;&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;Q7: Toronto goals per period, 2022-23.&lt;/strong&gt; It shows the right quantity (goals), grouping (period), team and season. Period 4 is overtime.&lt;/p&gt;
+
+&lt;p&gt;&lt;img src=&quot;/public/screenshots/q4_4_eval_q7_tor_goals_per_period_2022-23.png&quot; alt=&quot;Q7 – Toronto goals per period 2022-23&quot; /&gt;&lt;/p&gt;
+
+&lt;h4 id=&quot;success-q4-boston-slap-shots-in-2019-20&quot;&gt;Success: Q4 (Boston slap shots in 2019-20)&lt;/h4&gt;
+
+&lt;p&gt;This question mixes three filters: a team written as a city name, a shot type written in plain English and a season written as “2019-20”.
+Qwen only had to pick &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;goal_percentage&lt;/code&gt; and fill in &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;team=&quot;BOS&quot;&lt;/code&gt;, &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;shot_type=&quot;slap&quot;&lt;/code&gt; and &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;season=&quot;2019-20&quot;&lt;/code&gt;, and it got all of them on the first try. Our code then turned the season into &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;20192020&lt;/code&gt; and computed 9.84%, exactly the reference.&lt;/p&gt;
+
+&lt;p&gt;This is the strong point of using validated function calls instead of letting the LLM answer by itself: Qwen never writes the number, it only decides &lt;em&gt;what&lt;/em&gt; to compute. So if the call is right, the number is right (it can’t round it, mix up two seasons, or invent a value).
+Q8 also worked like we wanted: because the prompt lists what is &lt;strong&gt;not&lt;/strong&gt; in the data, Qwen said passes aren’t tracked instead of inventing a “best passer”.&lt;/p&gt;
+
+&lt;h4 id=&quot;limitation-questions-that-need-more-than-one-step&quot;&gt;Limitation: questions that need more than one step&lt;/h4&gt;
+
+&lt;p&gt;Since all 8 evaluation questions passed, we tested a harder question:&lt;/p&gt;
+
+&lt;blockquote&gt;
+  &lt;p&gt;“Which shot type has a bigger goal percentage in the playoffs than in the regular season, for Montréal between 2016-17 and 2020-21?”&lt;/p&gt;
+&lt;/blockquote&gt;
+
+&lt;p&gt;To answer it you need &lt;strong&gt;two&lt;/strong&gt; queries (regular season and playoffs) and then a comparison. Qwen made a single call:&lt;/p&gt;
+
+&lt;div class=&quot;language-json highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;&lt;span class=&quot;p&quot;&gt;{&lt;/span&gt;&lt;span class=&quot;nl&quot;&gt;&quot;tool&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;goal_percentage&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nl&quot;&gt;&quot;args&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;{&lt;/span&gt;&lt;span class=&quot;nl&quot;&gt;&quot;season&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;2016-17&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;2017-18&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;2018-19&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;2019-20&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;2020-21&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;],&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nl&quot;&gt;&quot;team&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;MTL&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nl&quot;&gt;&quot;game_type&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;regular&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nl&quot;&gt;&quot;group_by&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;shot_type&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;}}&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
+&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;p&gt;It got the team and all 5 seasons right, but it only computed the &lt;strong&gt;regular season&lt;/strong&gt; table (deflected 19.48%, tip-in 13.81%, backhand 11.07%, …) and never looked at the playoffs. So it doesn’t answer the question.
+The code ran without any error, so it counts as “executed on the first attempt” even though the answer is wrong. Our retry system only catches errors, not answers that run fine but don’t fully answer the question.&lt;/p&gt;
+
+&lt;p&gt;The reason is how we designed it: the system is allowed &lt;strong&gt;one&lt;/strong&gt; tool call per question, and none of our tools compares two game types.
+To fix it we could (1) add a tool for this kind of comparison (e.g. a &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;compare&lt;/code&gt; argument with &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;game_type&lt;/code&gt; as the grouping), or (2) let Qwen make several calls and then combine the results, which needs a smarter loop and more checks.&lt;/p&gt;
+
+&lt;p&gt;We saw a similar problem with one of our development questions, “Show me a chart of goal percentage by season for snap shots”. The question doesn’t give a season, so Qwen just picked &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;&quot;2016-17&quot;&lt;/code&gt;, and the “by season” chart ended up with a single bar:&lt;/p&gt;
+
+&lt;p&gt;&lt;img src=&quot;/public/screenshots/q4_4_dev_snap_by_season.png&quot; alt=&quot;Development question – snap shots by season, only one season was used&quot; /&gt;&lt;/p&gt;
+
+&lt;p&gt;A better answer would have used all 8 seasons (the tool accepts a list of seasons). A simple fix would be to add a rule to the prompt like “if no season is given, use all seasons 2016-17 to 2023-24”. Also, the x-axis shows &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;20162017&lt;/code&gt; instead of &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;2016-17&lt;/code&gt;, which we should clean up in &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;plot_stat&lt;/code&gt;.&lt;/p&gt;
 
 &lt;h2 id=&quot;5-advanced-visualisations&quot;&gt;5. Advanced visualisations&lt;/h2&gt;
 
