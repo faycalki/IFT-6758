@@ -4,7 +4,15 @@ title: Home
 ---
 
 <div class="posts">
-  {% for post in paginator.posts %}
+  {% comment %}
+    Posts with an `order` field come first, lowest number on top.
+    The rest follow, newest first. Pagination keeps the same page sizes.
+  {% endcomment %}
+  {% assign ordered_posts = site.posts | where_exp: "post", "post.order != nil" | sort: "order" %}
+  {% assign dated_posts = site.posts | where_exp: "post", "post.order == nil" %}
+  {% assign all_posts = ordered_posts | concat: dated_posts %}
+  {% assign page_offset = paginator.page | minus: 1 | times: paginator.per_page %}
+  {% for post in all_posts limit: paginator.per_page offset: page_offset %}
   <div class="post">
     <h1 class="post-title">
       <a href="{{ post.url | absolute_url }}">
