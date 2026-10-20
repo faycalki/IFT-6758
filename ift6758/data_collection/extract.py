@@ -51,6 +51,9 @@ def extract_nhl_game(gameId):
         raw_path.write_text(json.dumps(downloaded_game, indent=2), encoding="utf-8")
         print("Saved", raw_path.name)
 
+    # Load the game from the cache so we can use it right away (needed for the loading test)
+    return json.loads(raw_path.read_text(encoding="utf-8"))
+
 
 
 
