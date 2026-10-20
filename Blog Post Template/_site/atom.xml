@@ -4,7 +4,7 @@
  <title>IFT6758 Blog: Team 3</title>
  <link href="http://localhost:4000/atom.xml" rel="self"/>
  <link href="http://localhost:4000/"/>
- <updated>2026-10-19T20:09:44-04:00</updated>
+ <updated>2026-10-19T22:12:02-04:00</updated>
  <id>http://localhost:4000</id>
  <author>
    <name>Manuel Archambault, Faycal Kilali, and Anthony Nguyen</name>
@@ -69,7 +69,7 @@
 
 &lt;p&gt;In playoff games, numbers follow the structure of the matchups. Round 1 has 8 matchups (011X to 018X), round 2 has 4 matchups (021X to 024X), round 3 has 2 (031X to 032X) and the finale has only one (041X). The last digit X is the specific game number out of a maximum of 7.&lt;/p&gt;
 
-&lt;p&gt;The function extract_all_games() implements exactly this logic and loops the first function over all possible game IDs. The logic has to be modified for season 2019-20, where due to COVID, playoffs were organized in an extended format. Since no documentation exists as to how these playoffs were numbered, we consider it safer to just try all possible IDs.&lt;/p&gt;
+&lt;p&gt;The function &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;extract_all_games()&lt;/code&gt; implements exactly this logic and loops the first function over all possible game IDs. The logic has to be modified for season 2019-20, where due to COVID, playoffs were organized in an extended format. Since no documentation exists as to how these playoffs were numbered, we consider it safer to just try all possible IDs.&lt;/p&gt;
 
 &lt;div class=&quot;language-python highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;&lt;span class=&quot;k&quot;&gt;def&lt;/span&gt; &lt;span class=&quot;nf&quot;&gt;extract_all_games&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;():&lt;/span&gt;
     &lt;span class=&quot;sh&quot;&gt;&quot;&quot;&quot;&lt;/span&gt;&lt;span class=&quot;s&quot;&gt;Ranges over all (possible) game ids and extracts their .json. If not interrupted, this should take 49 min
@@ -148,7 +148,7 @@
 &lt;p&gt;Here are three additional features our data would allow us to create:&lt;/p&gt;
 
 &lt;ol&gt;
-  &lt;li&gt;Classify shots/goals as rebounds: Since rebounds are periods when the puck hits the goalie but stays in play, both shots and goals could be categorized as rebounds if they happen immediately after a shot-on-goal, for example 3 seconds or less afterwards. The “time_in_period” field provides the necessary information to compare times with the previous shot.&lt;/li&gt;
+  &lt;li&gt;Classify shots/goals as rebounds: Since rebounds are periods when the puck hits the goalie but stays in play, both shots and goals could be categorized as rebounds if they happen immediately after a shot-on-goal, for example 3 seconds or less afterwards. The &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;time_in_period&lt;/code&gt; field provides the necessary information to compare times with the previous shot.&lt;/li&gt;
   &lt;li&gt;Indicate current number of goals of the shooting team for each shot/goal: We could count the number of goals previously scored by the shooting team in the same game, in order to test whether teams are more daring if their goal number is low.&lt;/li&gt;
   &lt;li&gt;Time since last goal: Comparing times also allows us to add the duration since the last goal for each shot/goal. One would need to compare the shot’s time with that of the previous goal.&lt;/li&gt;
 &lt;/ol&gt;
@@ -163,15 +163,15 @@
 
 &lt;p&gt;Here is a figure comparing the shot types over all teams during the 2016-17 season, with the number of goals overlaid in orange. The most dangerous type of shot appears to be deflected, with a success (goal) rate of 19.80%. The most common type of shot is clearly the wrist. We chose this figure because bar plots are quite good for showing categorical variables (and thus, features), and they are clear for showing the distinction of the conditions on the variables (e.g; whether a shot was a goal or not) through overlaying the bars on each other. Furthemore, there is nothing to fit a curve into for this question, so this remains a decent way to view the differences between the shot types and their goals.&lt;/p&gt;
 
-&lt;p&gt;&lt;a href=&quot;../public/screenshots/Overlayed_goals_overtop_number_of_shots_season_2016-2017.svg&quot;&gt;Figure 1&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;../public/screenshots/Overlayed_goals_overtop_number_of_shots_season_2016-2017.svg&quot; alt=&quot;Figure 1&quot; /&gt;&lt;/p&gt;
 
 &lt;h3 id=&quot;42&quot;&gt;4.2&lt;/h3&gt;
 
 &lt;p&gt;The following three figures show the relationship between the distance a shot was taken and the chance it was a goal for seasons 2018-19 to 2020-21. The x axis is the distance from the goal, calculated from the provided coordinates, and the y axis is the percentage of successful shots, i.e. goals. Orange dots represent binned datapoints and the blue line is the logistical regression curve fitted over the datapoints. We chose this figure in order to better extrapolate to additional data.&lt;/p&gt;
 
-&lt;p&gt;&lt;a href=&quot;../public/screenshots/shot_distance_vs_goal_percentage_20182019.svg&quot;&gt;Figure 2&lt;/a&gt;
-&lt;a href=&quot;../public/screenshots/shot_distance_vs_goal_percentage_20192020.svg&quot;&gt;Figure 3&lt;/a&gt;
-&lt;a href=&quot;../public/screenshots/shot_distance_vs_goal_percentage_20202021.svg&quot;&gt;Figure 4&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;../public/screenshots/shot_distance_vs_goal_percentage_20182019.svg&quot; alt=&quot;Figure 2&quot; /&gt;
+&lt;img src=&quot;../public/screenshots/shot_distance_vs_goal_percentage_20192020.svg&quot; alt=&quot;Figure 3&quot; /&gt;
+&lt;img src=&quot;../public/screenshots/shot_distance_vs_goal_percentage_20202021.svg&quot; alt=&quot;Figure 4&quot; /&gt;&lt;/p&gt;
 
 &lt;p&gt;There has been some change over the years. While both seasons 2018-19 and 2020-21 show well-distributed datapoints, season 2019-20 had an unusually high concentration of midly successful shots in the 25-50 feet range. Season 2018-19, and especially season 2020-21, have a number of shots over wide distances that get increasingly successful the farther they get from the goal, contrary to the logistical regression’s prediction. We suppose these are due to shots in empty nets, in which it makes a lot of sense to shoot over risky, long distances.&lt;/p&gt;
 
@@ -179,7 +179,7 @@
 
 &lt;p&gt;The following figure shows the goal percentage of shots as a function of both distance from the net and shot type. Bar heights indicate the goal percentage of each combination. From this figure, it appears shot success varies slightly according to both distance and type. Types wrap-around, tip-in and deflected are particularly efficient, but only in a range about 25 to 50 feet around the goal.&lt;/p&gt;
 
-&lt;p&gt;&lt;a href=&quot;../public/shot_type_and_shot_distance_vs_goal_percentage_season2018-2019.svg&quot;&gt;Figure 4&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src=&quot;../public/screenshots/shot_type_and_shot_distance_vs_goal_percentage_season2018-2019.svg&quot; alt=&quot;Figure 4&quot; /&gt;&lt;/p&gt;
 
 &lt;h3 id=&quot;44&quot;&gt;4.4&lt;/h3&gt;
 
@@ -213,6 +213,8 @@
 &lt;h3 id=&quot;54&quot;&gt;5.4&lt;/h3&gt;
 
 &lt;p&gt;While the Buffalo Sabres have struggled in the last years, the Tampa Bay Lightning has regularly had successes. Comparing their heatmaps for seasons 2018-19 to 2020-21 allows us in part to understand why. It appears the main difference between their heatmaps, repeated year after year, is that the Buffalo Sabres have always shot more than the average from further distances, and less in close regions, while the Tampa Bay Lightning have shot much more than the average in a small region directly in front of the goal. This seems to confirm our observation that more shots in the center, particularly in front of the goal, typically translate to further chances of scoring goals, while shooting more from the edges than average is a good indicator that the team is struggling to shoot successfully. These figures do not paint the full picture, however, particularly since we represent all shots at the goal, instead of showing only successful goals. Figures showing these would probably offer additional indicators distinguishing teams according to their scoring abilities.&lt;/p&gt;
+
+&lt;p&gt;We now end this blogpost. Thank you for your attention!&lt;/p&gt;
 </content>
  </entry>
  
