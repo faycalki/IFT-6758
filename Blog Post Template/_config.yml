@@ -1,0 +1,28 @@
+# Setup
+title:               'IFT6758 Blog: Team 3'
+tagline:             'A blog dedicated to data visualisation'
+description:         'We help others understand data science by the rich data provided by the NHL'
+url:                 ''
+baseurl:             ''
+paginate:            5
+permalink:           pretty
+
+# About/contact
+author:
+  name:              'Manuel Archambault, Faycal Kilali, and Anthony Nguyen'
+#  url:               https://twitter.com/mdo
+#  email:             markdotto@gmail.com
+
+# Gems
+plugins:
+  - jekyll-paginate
+
+# Repo files that should not be published with the site
+exclude:
+  - README.md
+  - LICENSE.md
+  - plotly_html.ipynb
+
+# Custom vars
+version:             1.1.0
+google_analytics_id: #UA-XXXX-Y

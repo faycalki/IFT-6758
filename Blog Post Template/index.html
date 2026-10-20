@@ -1,0 +1,45 @@
+---
+layout: default
+title: Home
+---
+
+<div class="posts">
+  {% comment %}
+    Posts with an `order` field come first, lowest number on top.
+    The rest follow, newest first. Pagination keeps the same page sizes.
+  {% endcomment %}
+  {% assign ordered_posts = site.posts | where_exp: "post", "post.order != nil" | sort: "order" %}
+  {% assign dated_posts = site.posts | where_exp: "post", "post.order == nil" %}
+  {% assign all_posts = ordered_posts | concat: dated_posts %}
+  {% assign page_offset = paginator.page | minus: 1 | times: paginator.per_page %}
+  {% for post in all_posts limit: paginator.per_page offset: page_offset %}
+  <div class="post">
+    <h1 class="post-title">
+      <a href="{{ post.url | absolute_url }}">
+        {{ post.title }}
+      </a>
+    </h1>
+
+    <span class="post-date">{{ post.date | date_to_string }}</span>
+
+    {{ post.content }}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="pagination">
+  {% if paginator.next_page %}
+    <a class="pagination-item older" href="{{ paginator.next_page_path | absolute_url }}">Older</a>
+  {% else %}
+    <span class="pagination-item older">Older</span>
+  {% endif %}
+  {% if paginator.previous_page %}
+    {% if paginator.page == 2 %}
+      <a class="pagination-item newer" href="{{ '/' | absolute_url }}">Newer</a>
+    {% else %}
+      <a class="pagination-item newer" href="{{ paginator.previous_page_path | absolute_url }}">Newer</a>
+    {% endif %}
+  {% else %}
+    <span class="pagination-item newer">Newer</span>
+  {% endif %}
+</div>
