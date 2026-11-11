@@ -98,6 +98,9 @@ def tidy_games():
         # Strength derived from situation_code. We first make comparable reversed_code where the team responsible for the shoot is always on the left side of the string (instead of having the away team first). Then we compare 2nd and 3rd numbers of reversed_code (respectively the attacking and defending teams' skater numbers) and give the appropriate label for the situation. We drop the now useless reversed_code
         shots["reversed_code"] = np.where(shots["team"] == shots["home_team"], shots["situation_code"].str[::-1], shots["situation_code"])
 
+        # Milestone 2: empty_net addition
+        shots["empty_net"] = shots["reversed_code"].str[-1].map({"0":1, "1":0})
+
         # First number is the shooting team
         first = shots["reversed_code"].str[1].astype(int)
         second = shots["reversed_code"].str[2].astype(int)
