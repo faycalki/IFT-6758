@@ -63,7 +63,7 @@ def plot_histogram(in_df, feature_to_count,bin_feature):
     plt.ylabel(feature_to_count)
     plt.title(f"{feature_to_count} by {bin_feature} bins")
     plt.legend()
-    plt.savefig(plt.gca().get_title() + ".svg")
+    plt.savefig("./figures/ms2/" + plt.gca().get_title()+ ".svg")
 
     plt.show()
 
@@ -78,7 +78,7 @@ def plot_2d_hist(in_df, bin_horizontal, bin_vertical):
     plt.ylabel(bin_vertical)
     plt.title(f"Shot counts by {bin_horizontal} and {bin_vertical} bins")
     plt.colorbar(label="Num shots")
-    plt.savefig(plt.gca().get_title()+ ".svg")
+    plt.savefig("./figures/ms2/" + plt.gca().get_title()+ ".svg")
 
     plt.show()
 
@@ -130,7 +130,7 @@ for bin_feature in["distance_from_net","angle_from_net",]:
     plt.xlabel(bin_feature)
     plt.ylabel("goal rate")
     plt.title(f"goal rates by {bin_feature} bins")
-    plt.savefig(plt.gca().get_title() + ".svg")
+    plt.savefig("./figures/ms2/" + plt.gca().get_title()+ ".svg")
     plt.show()
 
 
