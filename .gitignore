@@ -222,3 +222,10 @@ __marimo__/
 # NHL Data Files
 /ift6758/data_collection/data/*
 tidy_games.csv.gz
+wandb/latest-run
+wandb/run-20261113_184748-1h75t7au/run-1h75t7au.wandb
+wandb/run-20261113_184748-1h75t7au/run-1h75t7au.wandb.syncstate
+wandb/run-20261113_184748-1h75t7au/files/requirements.txt
+wandb/run-20261113_184748-1h75t7au/files/wandb-metadata.json
+wandb/run-20261113_184748-1h75t7au/files/wandb-summary.json
+wandb/run-20261113_184748-1h75t7au/files/config.yaml
