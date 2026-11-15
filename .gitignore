@@ -222,3 +222,11 @@ __marimo__/
 # NHL Data Files
 /ift6758/data_collection/data/*
 tidy_games.csv.gz
+
+# Wandb
+**/wandb/
+
+# Oberon (out-of-context telemetry, postmortems, raw blobs)
+.oberon/
+
+

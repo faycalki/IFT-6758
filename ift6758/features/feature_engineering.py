@@ -20,7 +20,7 @@ def select_columns(in_df, columns):
     """Selects the columns within the passed in columns parameter, which is expected to be a list."""
     return in_df[columns]
 
-def split_data_by_session_id(upper_boundary_session_id):
+def split_data_by_session_id(df:pd.Dataframe, upper_boundary_session_id):
     bounded_from_above_df = df[df["season_id"] % 10000 <= upper_boundary_session_id]
     bounded_from_below_df = df[df["season_id"] % 10000 > upper_boundary_session_id]
     return bounded_from_above_df, bounded_from_below_df
@@ -63,7 +63,7 @@ def plot_histogram(in_df, feature_to_count,bin_feature):
     plt.ylabel(feature_to_count)
     plt.title(f"{feature_to_count} by {bin_feature} bins")
     plt.legend()
-    plt.savefig(plt.gca().get_title() + ".svg")
+    plt.savefig("./figures/ms2/" + plt.gca().get_title()+ ".svg")
 
     plt.show()
 
@@ -78,68 +78,70 @@ def plot_2d_hist(in_df, bin_horizontal, bin_vertical):
     plt.ylabel(bin_vertical)
     plt.title(f"Shot counts by {bin_horizontal} and {bin_vertical} bins")
     plt.colorbar(label="Num shots")
-    plt.savefig(plt.gca().get_title()+ ".svg")
+    plt.savefig("./figures/ms2/" + plt.gca().get_title()+ ".svg")
 
     plt.show()
 
+def feature_engineer() -> tuple[pd.DataFrame, pd.Dataframe]:
+    df = pd.read_csv(DATA_PATH) # 2016-2024
 
-df = pd.read_csv(DATA_PATH) # 2016-2024
+    # Training set (break up to validation as well)
+    train_df_raw, test_df_raw = split_data_by_session_id(df, 2023)
 
+    # We'll make copies so we don't edit the original raw dfs
+    train_df = train_df_raw.copy()
+    test_df = test_df_raw.copy()
 
+    train_df = distance_from_net(train_df)
+    train_df = angle_from_net(train_df)
 
-#print(df["season_id"].unique())
-# Training set (break up to validation as well)
-train_df_raw, test_df_raw = split_data_by_session_id(2023)
-
-# We'll make copies so we don't edit the original raw dfs
-train_df = train_df_raw.copy()
-test_df = test_df_raw.copy()
-
-
-
-
-
-train_df = distance_from_net(train_df)
-train_df = angle_from_net(train_df)
-
-# Milestone 2.2.3
-train_df[(train_df["empty_net"] == False) & (train_df["is_goal"] == True) & (train_df["distance_from_net"] > 90)].head(3).to_csv("./ift6758/data_collection/data/candidates.csv")
+    # Milestone 2.2.3
+    train_df[(train_df["empty_net"] == False) & (train_df["is_goal"] == True) & (train_df["distance_from_net"] > 90)].head(3).to_csv("./ift6758/data_collection/data/candidates.csv")
 
 
-train_df = filter_by_event_types(train_df, ["shot-on-goal", "goal"])
-train_df = select_columns(train_df, ["distance_from_net", "angle_from_net", "is_goal", "empty_net"])
-
-# Histograms
-plot_histogram(train_df, "is_goal", "distance_from_net")
-plot_histogram(train_df, "is_goal", "angle_from_net")
+    train_df = filter_by_event_types(train_df, ["shot-on-goal", "goal"])
+    train_df = select_columns(train_df, ["distance_from_net", "angle_from_net", "is_goal", "empty_net"])
+    return train_df, test_df
 
 
-plot_2d_hist(train_df, "distance_from_net", "angle_from_net")
+def plot_the_histograms_part2_and_part3():
+    
+    train_df, test_df = feature_engineer()
 
-# 3. of Milestone 2
-# Lets do the plots for 3. in milestone 2.
-
-# Note: the amount of samples of high angles are very low (that have goals and or no goals), thus we see a trend that's mostly due to a low amount of data
-for bin_feature in["distance_from_net","angle_from_net",]:
-    dropped_na_df = train_df.dropna(subset=["is_goal", bin_feature])
-    bins = pd.cut(dropped_na_df[bin_feature], bins=20) # Technically intervals are returned, but its a bit more nuanced
-    goal_rate = dropped_na_df.groupby(bins, observed=True)["is_goal"].mean()
-    centers_of_bins=[interval.mid for interval in goal_rate.index]
-    plt.figure()
-    plt.plot(centers_of_bins, goal_rate.values, marker="x")
-    plt.xlabel(bin_feature)
-    plt.ylabel("goal rate")
-    plt.title(f"goal rates by {bin_feature} bins")
-    plt.savefig(plt.gca().get_title() + ".svg")
-    plt.show()
+    # Histograms
+    plot_histogram(train_df, "is_goal", "distance_from_net")
+    plot_histogram(train_df, "is_goal", "angle_from_net")
 
 
-# Milestone 2, part 3
+    plot_2d_hist(train_df, "distance_from_net", "angle_from_net")
 
-dropped_na_df = train_df.dropna(subset=["is_goal", "empty_net", "distance_from_net"])
-dropped_na_df = dropped_na_df[dropped_na_df["is_goal"] == True]
-plot_histogram(dropped_na_df, "empty_net", "distance_from_net")
+    # 3. of Milestone 2
+    # Lets do the plots for 3. in milestone 2.
 
+    # Note: the amount of samples of high angles are very low (that have goals and or no goals), thus we see a trend that's mostly due to a low amount of data
+    for bin_feature in["distance_from_net","angle_from_net",]:
+        dropped_na_df = train_df.dropna(subset=["is_goal", bin_feature])
+        bins = pd.cut(dropped_na_df[bin_feature], bins=20) # Technically intervals are returned, but its a bit more nuanced
+        goal_rate = dropped_na_df.groupby(bins, observed=True)["is_goal"].mean()
+        centers_of_bins=[interval.mid for interval in goal_rate.index]
+        plt.figure()
+        plt.plot(centers_of_bins, goal_rate.values, marker="x")
+        plt.xlabel(bin_feature)
+        plt.ylabel("goal rate")
+        plt.title(f"goal rates by {bin_feature} bins")
+        plt.savefig("./figures/ms2/" + plt.gca().get_title()+ ".svg")
+        plt.show()
+        
+        # Milestone 2, part 3
+    dropped_na_df = train_df.dropna(subset=["is_goal", "empty_net", "distance_from_net"])
+    dropped_na_df = dropped_na_df[dropped_na_df["is_goal"] == True]
+    plot_histogram(dropped_na_df, "empty_net", "distance_from_net")
+
+
+
+
+
+    
 
 
 
