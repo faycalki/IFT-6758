@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-11-13T16:13:59.582603</dc:date>
+    <dc:date>2026-11-13T17:18:27.794101</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -42,7 +42,7 @@ z
      <g id="line2d_1">
       <path d="M 73.832727 307.584 
 L 73.832727 41.472 
-" clip-path="url(#p0a3a3beded)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
+" clip-path="url(#pdf50eb8190)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
      </g>
      <g id="text_1">
       <!-- 0 -->
@@ -78,7 +78,7 @@ z
      <g id="line2d_2">
       <path d="M 116.628149 307.584 
 L 116.628149 41.472 
-" clip-path="url(#p0a3a3beded)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
+" clip-path="url(#pdf50eb8190)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
      </g>
      <g id="text_2">
       <!-- 25 -->
@@ -143,7 +143,7 @@ z
      <g id="line2d_3">
       <path d="M 159.423572 307.584 
 L 159.423572 41.472 
-" clip-path="url(#p0a3a3beded)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
+" clip-path="url(#pdf50eb8190)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
      </g>
      <g id="text_3">
       <!-- 50 -->
@@ -157,7 +157,7 @@ L 159.423572 41.472
      <g id="line2d_4">
       <path d="M 202.218994 307.584 
 L 202.218994 41.472 
-" clip-path="url(#p0a3a3beded)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
+" clip-path="url(#pdf50eb8190)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
      </g>
      <g id="text_4">
       <!-- 75 -->
@@ -183,7 +183,7 @@ z
      <g id="line2d_5">
       <path d="M 245.014416 307.584 
 L 245.014416 41.472 
-" clip-path="url(#p0a3a3beded)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
+" clip-path="url(#pdf50eb8190)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
      </g>
      <g id="text_5">
       <!-- 100 -->
@@ -214,7 +214,7 @@ z
      <g id="line2d_6">
       <path d="M 287.809838 307.584 
 L 287.809838 41.472 
-" clip-path="url(#p0a3a3beded)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
+" clip-path="url(#pdf50eb8190)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
      </g>
      <g id="text_6">
       <!-- 125 -->
@@ -229,7 +229,7 @@ L 287.809838 41.472
      <g id="line2d_7">
       <path d="M 330.60526 307.584 
 L 330.60526 41.472 
-" clip-path="url(#p0a3a3beded)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
+" clip-path="url(#pdf50eb8190)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
      </g>
      <g id="text_7">
       <!-- 150 -->
@@ -244,7 +244,7 @@ L 330.60526 41.472
      <g id="line2d_8">
       <path d="M 373.400682 307.584 
 L 373.400682 41.472 
-" clip-path="url(#p0a3a3beded)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
+" clip-path="url(#pdf50eb8190)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
      </g>
      <g id="text_8">
       <!-- 175 -->
@@ -570,7 +570,7 @@ z
      <g id="line2d_9">
       <path d="M 57.6 307.584 
 L 414.72 307.584 
-" clip-path="url(#p0a3a3beded)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
+" clip-path="url(#pdf50eb8190)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
      </g>
      <g id="text_10">
       <!-- 0 -->
@@ -583,7 +583,7 @@ L 414.72 307.584
      <g id="line2d_10">
       <path d="M 57.6 250.616469 
 L 414.72 250.616469 
-" clip-path="url(#p0a3a3beded)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
+" clip-path="url(#pdf50eb8190)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
      </g>
      <g id="text_11">
       <!-- 20000 -->
@@ -600,7 +600,7 @@ L 414.72 250.616469
      <g id="line2d_11">
       <path d="M 57.6 193.648938 
 L 414.72 193.648938 
-" clip-path="url(#p0a3a3beded)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
+" clip-path="url(#pdf50eb8190)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
      </g>
      <g id="text_12">
       <!-- 40000 -->
@@ -638,7 +638,7 @@ z
      <g id="line2d_12">
       <path d="M 57.6 136.681407 
 L 414.72 136.681407 
-" clip-path="url(#p0a3a3beded)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
+" clip-path="url(#pdf50eb8190)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
      </g>
      <g id="text_13">
       <!-- 60000 -->
@@ -687,7 +687,7 @@ z
      <g id="line2d_13">
       <path d="M 57.6 79.713876 
 L 414.72 79.713876 
-" clip-path="url(#p0a3a3beded)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
+" clip-path="url(#pdf50eb8190)" style="fill: none; stroke: #ffffff; stroke-linecap: round"/>
      </g>
      <g id="text_14">
       <!-- 80000 -->
@@ -840,7 +840,7 @@ L 382.254545 307.353281
 L 382.254545 307.347585 
 L 398.487273 307.347585 
 L 398.487273 307.584 
-" clip-path="url(#p0a3a3beded)" style="fill: none; opacity: 0.5; stroke: #008000; stroke-width: 3; stroke-linejoin: miter"/>
+" clip-path="url(#pdf50eb8190)" style="fill: none; opacity: 0.5; stroke: #008000; stroke-width: 3; stroke-linejoin: miter"/>
    </g>
    <g id="patch_4">
     <path d="M 73.832727 307.584 
@@ -885,7 +885,7 @@ L 382.254545 303.972259
 L 382.254545 304.704291 
 L 398.487273 304.704291 
 L 398.487273 307.584 
-" clip-path="url(#p0a3a3beded)" style="fill: none; opacity: 0.5; stroke: #ff0000; stroke-width: 3; stroke-linejoin: miter"/>
+" clip-path="url(#pdf50eb8190)" style="fill: none; opacity: 0.5; stroke: #ff0000; stroke-width: 3; stroke-linejoin: miter"/>
    </g>
    <g id="patch_5">
     <path d="M 57.6 307.584 
@@ -1159,7 +1159,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="p0a3a3beded">
+  <clipPath id="pdf50eb8190">
    <rect x="57.6" y="41.472" width="357.12" height="266.112"/>
   </clipPath>
  </defs>
