@@ -4,6 +4,7 @@ import json
 import pandas as pd
 import time
 import numpy as np
+from tqdm import tqdm
 
 ### 3. Tidy data ###
 
@@ -12,7 +13,7 @@ def tidy_games():
     of all shots and goals
     """
 
-    # 
+    # Constants
     all_plays = []
     column_names = {
         "eventId": "event_id",
@@ -28,15 +29,25 @@ def tidy_games():
         "details.scoringPlayerId": "scoring_player",
         "details.shootingPlayerId": "shooting_player",
         "details.goalieInNetId": "goalie",
-        "situationCode": "situation_code"
-        }
+        "situationCode": "situation_code",
+        "secs_since_start": "secs_since_start",
+        "previous_ev_type": "previous_ev_type",
+        "previous_ev_x": "previous_ev_x",
+        "previous_ev_y": "previous_ev_y",
+        "previous_ev_distance": "previous_ev_distance",
+        "time_from_last_ev": "time_from_last_ev"
+    }
 
     raw_dir = Path(__file__).parent / "data" / "raw"
-    for raw_path in sorted(raw_dir.glob("*.json")):
+    for raw_path in tqdm(sorted(raw_dir.glob("*.json"))):
 
         # Reading relevant info in the json
         game = json.loads(raw_path.read_text(encoding="utf-8"))
         plays = pd.json_normalize(game["plays"])
+        
+        # Set the time in seconds
+        minutes_secs = plays["timeInPeriod"].str.split(":", expand=True)
+        plays["secs_since_start"] = minutes_secs[0].astype(int) * 60 + minutes_secs[1].astype(int) + (plays["periodDescriptor.number"].astype(int)-1) * 1200
         
         # Player names dictionary
         players = pd.json_normalize(game["rosterSpots"])
@@ -51,10 +62,19 @@ def tidy_games():
             away_team["id"][0]: away_team["abbrev"][0],
             home_team["id"][0]: home_team["abbrev"][0]
         }
-        
+
         # Selecting shots and goals events only
         keep = plays["typeDescKey"].isin(["shot-on-goal", "goal"])
         shots = plays.loc[keep].copy()
+
+        # Add previous event info
+        previous_play = plays.shift()
+        
+        shots["previous_ev_type"] = previous_play["typeDescKey"]
+        shots["previous_ev_x"] = previous_play["details.xCoord"]
+        shots["previous_ev_y"] = previous_play["details.yCoord"]
+        shots["previous_ev_distance"] = np.sqrt((shots["details.xCoord"] - shots["previous_ev_x"]) ** 2 + (shots["details.yCoord"] - shots["previous_ev_y"]) ** 2)
+        shots["time_from_last_ev"] = shots["secs_since_start"] - previous_play["secs_since_start"]
 
         # Column renaming and adding
         shots = shots.reindex(columns=list(column_names)).rename(columns=column_names)
@@ -98,15 +118,30 @@ def tidy_games():
         # Strength derived from situation_code. We first make comparable reversed_code where the team responsible for the shoot is always on the left side of the string (instead of having the away team first). Then we compare 2nd and 3rd numbers of reversed_code (respectively the attacking and defending teams' skater numbers) and give the appropriate label for the situation. We drop the now useless reversed_code
         shots["reversed_code"] = np.where(shots["team"] == shots["home_team"], shots["situation_code"].str[::-1], shots["situation_code"])
 
-        # Milestone 2: empty_net addition
-        shots["empty_net"] = shots["reversed_code"].str[-1].map({"0":1, "1":0})
-
         # First number is the shooting team
         first = shots["reversed_code"].str[1].astype(int)
         second = shots["reversed_code"].str[2].astype(int)
 
         shots["strength"] = np.select([first > second, first < second], ["power_play", "shorthanded"], "even")
-        shots = shots.drop(columns="reversed_code")
+
+        ### Feature engineering II ###
+        shots["rebound"] = shots["previous_ev_type"].eq("shot-on-goal")
+
+        # Angles and distance: we use normalized_x/y to always have the goal at point (89, 0)
+        # In both angle and distance computation, (y_normalized - 0) is simplified to y_normalized
+        # angle_from_south computed to range from 0 (south of goal, e.g. (89, -10)) to 180 (north of goal, e.g. (89, 10))
+        shots["distance_from_net"] = np.sqrt((shots["x_normalized"] - 89) ** 2 + shots["y_normalized"] ** 2)
+        shots["angle_from_south"] = np.degrees(np.arctan2(-(shots["x_normalized"] - 89), -shots["y_normalized"]))
+
+        # Question 4 asks for the angle taking the west as 0 (e.g. at (80, 0)), so we shift all angles after computing the difference with previous rebound
+        previous_shot = shots.shift()
+        shots["angle_difference"] = np.where(shots["rebound"] == True, np.abs(shots["angle_from_south"]-previous_shot["angle_from_south"]), 0)
+        shots["angle"] = np.abs(shots["angle_from_south"] - 90)
+        shots["speed"] = shots["previous_ev_distance"] / shots["time_from_last_ev"]
+
+        # Remove useless columns
+        shots = shots.drop(columns=["reversed_code"])
+
 
         all_plays.append(shots)
     df = pd.concat(all_plays, ignore_index=True)
@@ -114,6 +149,8 @@ def tidy_games():
 
 
 result = tidy_games()
+
+
 
 # For question 3.
 pd.set_option("display.max_columns", None)
