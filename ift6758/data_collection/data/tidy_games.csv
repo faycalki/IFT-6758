@@ -1,0 +1,61 @@
+event_id,period,period_type,time_in_period,event_type,team,x,y,shot_type,shooting_player,goalie,situation_code,game_id,season_id,game_type,is_goal,home_team,empty_net_goals,home_team_side,x_normalized,y_normalized,empty_net,strength
+62,1,REG,01:20,shot-on-goal,BUF,29,0,slap,Rasmus Dahlin,Filip Gustavsson,1451,2023020204,20232024,2,False,BUF,False,left,29,0,0,power_play
+63,1,REG,01:28,shot-on-goal,BUF,60,-21,slap,Jeff Skinner,Filip Gustavsson,1451,2023020204,20232024,2,False,BUF,False,left,60,-21,0,power_play
+71,1,REG,02:21,shot-on-goal,BUF,55,-14,wrist,JJ Peterka,Filip Gustavsson,1451,2023020204,20232024,2,False,BUF,False,left,55,-14,0,power_play
+90,1,REG,03:57,shot-on-goal,BUF,83,-11,wrist,Jeff Skinner,Filip Gustavsson,1551,2023020204,20232024,2,False,BUF,False,left,83,-11,0,even
+94,1,REG,04:13,shot-on-goal,MIN,-65,28,snap,Ryan Hartman,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,left,65,-28,0,even
+212,1,REG,05:39,shot-on-goal,MIN,-40,-31,wrist,Jake Middleton,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,left,40,31,0,even
+213,1,REG,05:58,shot-on-goal,BUF,30,-34,slap,Erik Johnson,Filip Gustavsson,1551,2023020204,20232024,2,False,BUF,False,left,30,-34,0,even
+155,1,REG,10:54,shot-on-goal,MIN,-86,-9,snap,Patrick Maroon,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,left,86,9,0,even
+266,1,REG,11:17,shot-on-goal,MIN,-78,-8,backhand,Matt Boldy,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,left,78,8,0,even
+278,1,REG,12:18,shot-on-goal,MIN,-82,-7,wrist,Ryan Hartman,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,left,82,7,0,even
+279,1,REG,12:19,shot-on-goal,MIN,-78,-8,wrist,Mats Zuccarello,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,left,78,8,0,even
+295,1,REG,13:45,shot-on-goal,MIN,-65,-27,wrist,Mats Zuccarello,Devon Levi,1541,2023020204,20232024,2,False,BUF,False,left,65,27,0,power_play
+157,1,REG,13:46,shot-on-goal,MIN,-81,-1,backhand,Joel Eriksson Ek,Devon Levi,1541,2023020204,20232024,2,False,BUF,False,left,81,1,0,power_play
+351,1,REG,14:22,shot-on-goal,BUF,53,22,wrist,Kyle Okposo,Filip Gustavsson,1541,2023020204,20232024,2,False,BUF,False,left,53,22,0,shorthanded
+158,1,REG,14:40,shot-on-goal,BUF,78,-2,backhand,Zemgus Girgensons,Filip Gustavsson,1541,2023020204,20232024,2,False,BUF,False,left,78,-2,0,shorthanded
+368,1,REG,16:39,shot-on-goal,BUF,59,-21,wrist,Rasmus Dahlin,Filip Gustavsson,1551,2023020204,20232024,2,False,BUF,False,left,59,-21,0,even
+379,1,REG,17:40,shot-on-goal,BUF,80,13,wrist,Jordan Greenway,Filip Gustavsson,1551,2023020204,20232024,2,False,BUF,False,left,80,13,0,even
+381,1,REG,18:02,goal,BUF,30,7,slap,Henri Jokiharju,Filip Gustavsson,1551,2023020204,20232024,2,True,BUF,False,left,30,7,0,even
+385,1,REG,18:25,shot-on-goal,BUF,39,24,slap,Ryan Johnson,Filip Gustavsson,1551,2023020204,20232024,2,False,BUF,False,left,39,24,0,even
+396,1,REG,19:20,shot-on-goal,MIN,-62,-20,wrist,Mats Zuccarello,Devon Levi,1541,2023020204,20232024,2,False,BUF,False,left,62,20,0,power_play
+399,1,REG,19:30,goal,MIN,-74,17,slap,Kirill Kaprizov,Devon Levi,1541,2023020204,20232024,2,True,BUF,False,left,74,-17,0,power_play
+415,2,REG,01:17,shot-on-goal,MIN,72,-11,tip-in,Mats Zuccarello,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,right,72,-11,0,even
+416,2,REG,01:24,shot-on-goal,MIN,87,6,wrist,Ryan Hartman,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,right,87,6,0,even
+423,2,REG,01:55,shot-on-goal,BUF,-29,29,wrist,Ryan Johnson,Filip Gustavsson,1551,2023020204,20232024,2,False,BUF,False,right,29,-29,0,even
+426,2,REG,02:09,shot-on-goal,MIN,82,-5,backhand,Marco Rossi,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,right,82,-5,0,even
+568,2,REG,06:10,shot-on-goal,MIN,48,-14,wrist,Kirill Kaprizov,Devon Levi,1441,2023020204,20232024,2,False,BUF,False,right,48,-14,0,even
+574,2,REG,07:00,shot-on-goal,MIN,70,-10,wrist,Matt Boldy,Devon Levi,1541,2023020204,20232024,2,False,BUF,False,right,70,-10,0,power_play
+576,2,REG,07:32,shot-on-goal,MIN,57,-8,wrist,Marcus Johansson,Devon Levi,1541,2023020204,20232024,2,False,BUF,False,right,57,-8,0,power_play
+163,2,REG,08:17,shot-on-goal,MIN,66,6,backhand,Ryan Hartman,Devon Levi,1541,2023020204,20232024,2,False,BUF,False,right,66,6,0,power_play
+586,2,REG,08:21,shot-on-goal,MIN,52,-18,slap,Jonas Brodin,Devon Levi,1541,2023020204,20232024,2,False,BUF,False,right,52,-18,0,power_play
+588,2,REG,08:36,shot-on-goal,MIN,69,29,slap,Vinni Lettieri,Devon Levi,1541,2023020204,20232024,2,False,BUF,False,right,69,29,0,power_play
+165,2,REG,11:26,shot-on-goal,BUF,-55,-33,wrist,Kyle Okposo,Filip Gustavsson,1551,2023020204,20232024,2,False,BUF,False,right,55,33,0,even
+631,2,REG,12:43,shot-on-goal,MIN,77,8,wrist,Mats Zuccarello,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,right,77,8,0,even
+637,2,REG,13:26,shot-on-goal,MIN,57,15,wrist,Ryan Hartman,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,right,57,15,0,even
+710,2,REG,15:46,shot-on-goal,BUF,-71,14,snap,Dylan Cozens,Filip Gustavsson,1551,2023020204,20232024,2,False,BUF,False,right,71,-14,0,even
+731,2,REG,17:27,shot-on-goal,MIN,60,-19,wrist,Zach Bogosian,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,right,60,-19,0,even
+739,2,REG,18:40,shot-on-goal,MIN,75,10,wrist,Matt Boldy,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,right,75,10,0,even
+743,2,REG,19:02,goal,BUF,-84,-4,wrist,Jeff Skinner,Filip Gustavsson,1551,2023020204,20232024,2,True,BUF,False,right,84,4,0,even
+753,2,REG,19:36,shot-on-goal,MIN,58,-18,wrist,Joel Eriksson Ek,Devon Levi,1451,2023020204,20232024,2,False,BUF,False,right,58,-18,0,shorthanded
+755,2,REG,19:57,shot-on-goal,BUF,-80,-30,wrist,Jeff Skinner,Filip Gustavsson,1451,2023020204,20232024,2,False,BUF,False,right,80,30,0,power_play
+505,2,REG,19:58,shot-on-goal,BUF,-78,-7,wrist,Dylan Cozens,Filip Gustavsson,1451,2023020204,20232024,2,False,BUF,False,right,78,7,0,power_play
+168,3,REG,01:16,shot-on-goal,BUF,63,33,slap,Tage Thompson,Filip Gustavsson,1451,2023020204,20232024,2,False,BUF,False,left,63,33,0,power_play
+774,3,REG,01:51,shot-on-goal,BUF,42,35,wrist,Owen Power,Filip Gustavsson,1551,2023020204,20232024,2,False,BUF,False,left,42,35,0,even
+778,3,REG,02:01,shot-on-goal,BUF,31,-32,snap,Ryan Johnson,Filip Gustavsson,1551,2023020204,20232024,2,False,BUF,False,left,31,-32,0,even
+795,3,REG,03:33,goal,BUF,82,-3,snap,JJ Peterka,Filip Gustavsson,1551,2023020204,20232024,2,True,BUF,False,left,82,-3,0,even
+799,3,REG,04:08,shot-on-goal,MIN,-85,-3,wrist,Joel Eriksson Ek,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,left,85,3,0,even
+803,3,REG,04:53,shot-on-goal,MIN,-78,-23,backhand,Vinni Lettieri,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,left,78,23,0,even
+818,3,REG,06:25,shot-on-goal,BUF,53,34,wrist,Ryan Johnson,Filip Gustavsson,1551,2023020204,20232024,2,False,BUF,False,left,53,34,0,even
+858,3,REG,09:40,shot-on-goal,MIN,-41,29,wrist,Joel Eriksson Ek,Devon Levi,1451,2023020204,20232024,2,False,BUF,False,left,41,-29,0,shorthanded
+862,3,REG,10:14,shot-on-goal,BUF,70,26,slap,Tage Thompson,Filip Gustavsson,1451,2023020204,20232024,2,False,BUF,False,left,70,26,0,power_play
+879,3,REG,11:33,shot-on-goal,BUF,-70,35,wrist,Owen Power,Filip Gustavsson,1541,2023020204,20232024,2,False,BUF,False,left,-70,35,0,shorthanded
+171,3,REG,11:54,shot-on-goal,MIN,-80,-9,tip-in,Matt Boldy,Devon Levi,1541,2023020204,20232024,2,False,BUF,False,left,80,9,0,power_play
+884,3,REG,12:05,shot-on-goal,MIN,-82,-3,wrist,Mats Zuccarello,Devon Levi,1541,2023020204,20232024,2,False,BUF,False,left,82,3,0,power_play
+886,3,REG,12:27,goal,MIN,-85,7,slap,Joel Eriksson Ek,Devon Levi,1541,2023020204,20232024,2,True,BUF,False,left,85,-7,0,power_play
+917,3,REG,15:44,shot-on-goal,BUF,77,-11,snap,Casey Mittelstadt,Filip Gustavsson,1551,2023020204,20232024,2,False,BUF,False,left,77,-11,0,even
+932,3,REG,17:15,shot-on-goal,MIN,-72,4,wrist,Kirill Kaprizov,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,left,72,-4,0,even
+942,3,REG,17:45,shot-on-goal,MIN,-80,8,wrist,Joel Eriksson Ek,Devon Levi,1551,2023020204,20232024,2,False,BUF,False,left,80,-8,0,even
+512,3,REG,18:30,shot-on-goal,MIN,-80,-2,wrist,Patrick Maroon,Devon Levi,651,2023020204,20232024,2,False,BUF,False,left,80,2,0,power_play
+511,3,REG,18:30,shot-on-goal,MIN,-75,4,wrist,Joel Eriksson Ek,Devon Levi,651,2023020204,20232024,2,False,BUF,False,left,75,-4,0,power_play
+173,3,REG,19:45,shot-on-goal,MIN,-34,-3,wrist,Kirill Kaprizov,Devon Levi,651,2023020204,20232024,2,False,BUF,False,left,34,3,0,power_play
