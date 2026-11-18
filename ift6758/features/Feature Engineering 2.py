@@ -1062,3 +1062,42 @@ print("Saved dataset shape:", check.shape)
 
 display(check.head())
 
+"""QUESTION 5 Wandb Editing"""
+#Load your final dataset
+import pandas as pd
+
+DATA_PATH = "/content/IFT-6758/ift6758/data_collection/data/features_2016_2023_regular.csv"
+
+df = pd.read_csv(DATA_PATH)
+
+#Filter the required game
+game_df = df[df["game_id"] == 2017021065].copy()
+
+assert not game_df.empty, "No rows found for this game ID!"
+assert game_df["game_id"].nunique() == 1
+assert game_df["game_id"].iloc[0] == game_id
+
+print("Game filtering successful!")
+
+#Upload the filtered DataFrame with all of the features that created as a CSV
+import wandb
+wandb.login()
+run = wandb.init(project="my_project")
+artifact = wandb.Artifact(
+    "wpg_v_wsh_2017021065",
+    type="dataset"
+)
+
+my_table = wandb.Table(dataframe=game_df)
+
+artifact.add(
+    my_table,
+    "wpg_v_wsh_2017021065"
+)
+
+run.log_artifact(artifact)
+
+print("Upload submitted!")
+print("Run URL:", run.url)
+print("Run path:", run.path)
+wandb.finish()
