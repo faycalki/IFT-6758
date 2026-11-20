@@ -1,7 +1,7 @@
 """
 Part 6 of Milestone 2 ("Give it your best shot!").
 
-Trains one expected-goals (xG) model per run on the Part 4 features and logs the
+Trains one expected-goals (xG) model per run and logs the
 run to Wandb. Each run can optionally:
   - tune the model's hyperparameters with RandomizedSearchCV (--tune),
   - register the saved model in the Wandb model registry (--register).
@@ -15,6 +15,7 @@ Usage (from the repo root):
     uv run python -m ift6758.models.best_shot --model hgb --tune --register
 """
 import argparse, joblib, os
+import numpy as np
 import pandas as pd
 import wandb
 from scipy.stats import loguniform, randint
@@ -26,8 +27,58 @@ from sklearn.pipeline import make_pipeline
 from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler
 
-FEATURES = [...]            # Part 4 columns
-CATEGORICAL = [...]         # Categorical Columns
+FEATURES = ["period", "secs_since_start", "x_normalized", "y_normalized",
+            "distance_from_net", "angle", "shot_type", "previous_ev_type",
+            "previous_ev_x", "previous_ev_y", "previous_ev_distance",
+            "time_from_last_ev", "speed", "rebound", "angle_difference",
+            "strength", "empty_net"]
+CATEGORICAL = ["shot_type", "previous_ev_type", "strength"]
+
+def prepare_features(df):
+    """Clean tidy_games.csv and add the features used by the models.
+
+    Works on any seasons (training or test), so the same cleaning can be reused
+    in Part 7. Choosing which seasons/games to keep is done outside this function.
+
+    Steps:
+        1. Remove shootout attempts (period_type "SO"); they are not game play.
+        2. Add empty_net (1/0): the shooting team's opponent has no goalie,
+           read from situation_code ([away goalie][away skaters][home skaters][home goalie]).
+        3. time_from_last_ev: negative values are errors -> NaN.
+        4. speed: recomputed as previous_ev_distance / time_from_last_ev,
+           NaN when the time is 0 or missing (avoids infinite/negative speeds).
+        5. angle_difference: wrapped to 0-180 degrees.
+        6. previous_ev_x / previous_ev_y: flipped the same way as the shot
+           coordinates, so they use the same attacking direction as x_normalized.
+
+    Args:
+        df: DataFrame loaded from tidy_games.csv.
+
+    Returns:
+        A cleaned copy of df (the original is not modified).
+    """
+    df = df[df["period_type"] != "SO"].copy()
+
+    # 2. empty net from the opposing goalie digit of situation_code
+    code = df["situation_code"].astype(str).str.zfill(4)
+    shooter_is_home = df["team"] == df["home_team"]
+    opp_goalie = code.str[0].where(shooter_is_home, code.str[3])  # home shooter -> away goalie digit
+    df["empty_net"] = (opp_goalie == "0").astype(int)
+
+    # 3-4. time since last event and speed
+    df.loc[df["time_from_last_ev"] < 0, "time_from_last_ev"] = np.nan
+    df["speed"] = df["previous_ev_distance"] / df["time_from_last_ev"].where(df["time_from_last_ev"] > 0)
+
+    # 5. an angle change can't be more than 180 degrees
+    df["angle_difference"] = np.minimum(df["angle_difference"], 360 - df["angle_difference"])
+
+    # 6. flip previous-event coordinates like the shot's (+1 = unchanged, -1 = flipped)
+    flip = (df["x_normalized"] / df["x"]).where(df["x"] != 0, df["y_normalized"] / df["y"])
+    flip = flip.where(flip.isin([1, -1]), 1)  # shot at (0, 0) or missing: leave as is
+    df["previous_ev_x"] = df["previous_ev_x"] * flip
+    df["previous_ev_y"] = df["previous_ev_y"] * flip
+
+    return df
 
 def make_model(name):
     """Return an untrained model with its default hyperparameters.
@@ -98,7 +149,11 @@ def main():
     p.add_argument("--n-iter", type=int, default=20)  # combinations to try when tuning
     args = p.parse_args()
 
-    df = pd.read_csv("ift6758/data_collection/data/features_part4.csv")  #  Part 4 output
+    df = pd.read_csv("ift6758/data_collection/data/tidy_games.csv")
+    df = prepare_features(df)
+    # training/validation data only: 2016/17-2022/23 regular season (2023/24 is the test set)
+    df = df[(df["season_id"] < 20232024) & (df["game_type"] == 2)].reset_index(drop=True)
+    
     X = pd.get_dummies(df[FEATURES], columns=CATEGORICAL, dtype=float)
     y = df["is_goal"]
 
