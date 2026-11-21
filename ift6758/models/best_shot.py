@@ -57,6 +57,8 @@ def prepare_features(df):
     Returns:
         A cleaned copy of df (the original is not modified).
     """
+
+    # 1. Remove SO attempts
     df = df[df["period_type"] != "SO"].copy()
 
     # 2. empty net from the opposing goalie digit of situation_code
@@ -139,7 +141,7 @@ def main():
            then set the best combination on the model.
         5. Train on the training set and predict goal probabilities on validation.
         6. Log validation AUC to Wandb.
-        7. Save the validation predictions (preds/) and the model (models/),
+        7. Save the validation predictions (preds/) and the model (saved_models/),
            upload the model to the run, and register it if --register is set.
     """
     p = argparse.ArgumentParser()
@@ -162,7 +164,7 @@ def main():
                   .split(X, y, groups=df["game_id"]))
 
     run = wandb.init(entity="faycal-kilali-university-of-montreal", project="IFT6758-2026-B03",
-                     name=f"part6-{args.model}{'-tuned' if args.tune else ''}",
+                     name=f"part6-{args.model}{f'-tuned-{args.n_iter}iter' if args.tune else ''}",
                      tags=["milestone_2", "part6", args.model],
                      config={**vars(args), "columns": list(X.columns), "split": "GroupShuffleSplit(game_id)"})
 
@@ -181,14 +183,16 @@ def main():
 
     run.log({"val_auc": roc_auc_score(y.iloc[va], prob)})
 
-    os.makedirs("preds", exist_ok=True); os.makedirs("models", exist_ok=True)
+    os.makedirs("preds", exist_ok=True); os.makedirs("saved_models", exist_ok=True)
     pd.DataFrame({"y": y.iloc[va].values, "p": prob}).to_csv(f"preds/{run.name}.csv", index=False)  # Save preds and probabilities for drawing figures later
-    path = f"models/{run.name}.joblib" 
+    path = f"saved_models/{run.name}.joblib" 
     joblib.dump(model, path)    # Save Model
     run.log_model(path=path, name=run.name)
     if args.register:
-        run.link_model(path=path, name=run.name,
-                       registered_model_name="NHL xG - Part 6", aliases=["best"])
+        # link to the "nhl-xg-part6" collection of the team's "model" registry (new Wandb Registry)
+        artifact = wandb.Artifact(name=str(run.name), type="model")
+        artifact.add_file(path)
+        run.link_artifact(artifact, target_path="wandb-registry-model/nhl-xg-part6", aliases=["best"])
     run.finish()
 
 if __name__ == "__main__":

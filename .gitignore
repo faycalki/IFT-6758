@@ -231,4 +231,4 @@ tidy_games.csv.gz
 
 # Predictions and Saved Models
 preds/
-models/
+saved_models/
