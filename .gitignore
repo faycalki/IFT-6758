@@ -229,4 +229,6 @@ tidy_games.csv.gz
 # Oberon (out-of-context telemetry, postmortems, raw blobs)
 .oberon/
 
-
+# Predictions and Saved Models
+preds/
+saved_models/
