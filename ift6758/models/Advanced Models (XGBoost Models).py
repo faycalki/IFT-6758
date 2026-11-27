@@ -42,7 +42,7 @@ from sklearn.model_selection import (
 from sklearn.metrics import (log_loss,f1_score,roc_curve,auc,precision_recall_curve,confusion_matrix,ConfusionMatrixDisplay)
 
 #Resulted tidy_games.csv from Feature Engineering 2
-DATA_PATH = "result(Feature Engineering 2).csv"
+DATA_PATH = "/content/IFT6758_new_dataset/features_final.csv"
 
 df = pd.read_csv(DATA_PATH)
 
