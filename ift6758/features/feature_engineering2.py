@@ -1,1103 +1,794 @@
 
-from pathlib import Path
 
-PROJECT_DIR = Path("/content/IFT-6758")
-
-files = list(PROJECT_DIR.rglob("tidy_games.csv"))
-
-if files:
-    for file in files:
-        print("Dataset found:", file.resolve())
-else:
-    print("tidy_games.csv not found!")
-
-
-"""FEATURE ENGINEERING 2"""
-
-"#Import libraries required to visualize and run code"
-
-import os
-import time
-import requests
-import numpy as np
+import json
 import pandas as pd
-import matplotlib.pyplot as plt
-
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
-from tqdm.auto import tqdm
+import numpy as np
 
+import gc
 
 
+# 1. SET PATHS
 
-"#Set the project path and load the existing dataset"
-PROJECT_DIR = Path("/content/IFT-6758")
+#raw files generated from extract.py
+RAW_DIR = Path("/content/data/raw")
 
-DATA_DIR = PROJECT_DIR / "ift6758" / "data_collection" / "data"
+TIDY_PATH = Path(
+    "/content/IFT6758_new_dataset/data/tidy_games_new.csv"
+)
 
-DATA_PATH = DATA_DIR / "tidy_games.csv"
+TIDY_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-if not DATA_PATH.exists():
-    raise FileNotFoundError(f"Dataset not found: {DATA_PATH}")
 
-tidy_all = pd.read_csv(DATA_PATH)
+# 2. PROCESS ALL RAW JSON FILES
 
+all_events = []
 
+json_files = sorted(RAW_DIR.glob("*.json"))
 
-"Prepare and filter the data"
+print("Total raw JSON files:", len(json_files))
 
-tidy = tidy_all.copy()
+failed_files = []
 
-# Keep regular-season games only
-tidy = tidy[tidy["game_type"] == 2].copy()
+for i, file_path in enumerate(json_files):
 
-# Remove shootout events
-tidy = tidy[tidy["period_type"] != "SO"].copy()
+    try:
+        with open(file_path, "r") as f:
+            game = json.load(f)
 
-# Remove rows without normalized coordinates
-tidy = tidy.dropna(
-    subset=["x_normalized", "y_normalized"]
-).copy()
+        # Game-level information
+        game_id = game.get("id", int(file_path.stem))
+        season_id = game.get("season")
+        game_type = game.get("gameType")
 
-# Ensure binary target
-tidy["is_goal"] = tidy["is_goal"].astype(int)
+        home = game.get("homeTeam", {})
+        away = game.get("awayTeam", {})
 
-tidy = tidy.reset_index(drop=True)
+        home_id = home.get("id")
+        away_id = away.get("id")
 
-"""Creates basic shot features (Part 4 – Q1)"""
+        home_team = home.get("abbrev")
+        away_team = away.get("abbrev")
 
-NET_X = 89.0                    #Assumed = Standard NHL Coordinates from goal
+        # Map team IDs to abbreviations
+        team_map = {
+            home_id: home_team,
+            away_id: away_team
+        }
 
-def add_basic_features(df):
+        # Extract play-by-play events
+        plays = game.get("plays", [])
 
-    df = df.copy()
+        for play in plays:
 
-    # Convert time into seconds
-    time_parts = df["time_in_period"].str.split(":", expand=True).astype(int)
+            details = play.get("details", {}) or {}
 
-    df["period_seconds"] = (
-        time_parts[0] * 60 + time_parts[1]
-    )
+            period_info = play.get("periodDescriptor", {}) or {}
 
-    # Total game time
-    df["game_seconds"] = (
-        (df["period"] - 1) * 1200
-        + df["period_seconds"]
-    )
+            event_type = play.get("typeDescKey")
 
-    # Identify whether the shooter belongs to the home team
-    df["shooter_is_home"] = (
-        df["team"] == df["home_team"]
-    ).astype(int)
+            event_owner_id = details.get("eventOwnerTeamId")
 
-    # Determine attacking direction
-    df["attack_dir"] = np.where(
-        (
-            (df["shooter_is_home"] == 1)
-            & (df["home_team_side"] == "left")
-        )
-        |
-        (
-            (df["shooter_is_home"] == 0)
-            & (df["home_team_side"] == "right")
-        ),
-        1,
-        -1
-    )
+            # Build one row per event
+            row = {
+                "event_id": play.get("eventId"),
 
-    # Use normalized coordinates
-    df["x_coord"] = df["x_normalized"]
-    df["y_coord"] = df["y_normalized"]
+                "period": period_info.get("number"),
 
-    dx = NET_X - df["x_coord"]
-    dy = df["y_coord"]
+                "period_type": period_info.get("periodType"),
 
-    # Distance from the goal
-    df["shot_distance"] = np.hypot(dx, dy)
+                "time_in_period": play.get("timeInPeriod"),
 
-    # Shot angle
-    df["shot_angle_signed"] = np.degrees(
-        np.arctan2(dy, dx)
-    )
+                "time_remaining": play.get("timeRemaining"),
 
-    df["shot_angle"] = np.degrees(
-        np.arctan2(np.abs(dy), dx)
-    )
+                "event_type": event_type,
 
-    return df
+                "team": team_map.get(event_owner_id),
 
+                "event_owner_team_id": event_owner_id,
 
-feats = add_basic_features(tidy)
+                "x": details.get("xCoord"),
 
+                "y": details.get("yCoord"),
 
+                "shot_type": details.get("shotType"),
 
-"""Download NHL play-by-play events (to calculate previous events and rebound)
-it will take time aprroximately 5 minutes depends on GPU"""
+                "shooting_player": details.get("shootingPlayerId"),
 
-API_URL = "https://api-web.nhle.com/v1/gamecenter/{}/play-by-play"
+                "goalie": details.get("goalieInNetId"),
 
-def fetch_game_json(game_id, retries=5):
+                "situation_code": play.get("situationCode"),
 
-    for attempt in range(retries):
+                "game_id": game_id,
 
-        try:
-            response = requests.get(
-                API_URL.format(game_id),
-                headers={
-                    "User-Agent": "Mozilla/5.0"
-                },
-                timeout=30
-            )
+                "season_id": season_id,
 
-            if response.status_code == 200:
-                return response.json()
+                "game_type": game_type,
 
-            if response.status_code == 404:
-                return None
+                "is_goal": event_type == "goal",
 
-        except requests.RequestException:
-            pass
+                "home_team": home_team,
 
-        time.sleep(2 ** attempt)
+                "away_team": away_team,
 
-    return None
-"convert response into structured dataframe"
-def parse_game(js):
+                "home_team_id": home_id,
 
-    game_id = js["id"]
-    home_id = js["homeTeam"]["id"]
+                "away_team_id": away_id,
 
-    rows = []
+                "home_team_side": play.get("homeTeamDefendingSide"),
 
-    for play in js.get("plays", []):
+                "empty_net_goals": (
+                    details.get("emptyNet")
+                    if event_type == "goal"
+                    else False
+                ),
 
-        if "timeInPeriod" not in play:
-            continue
+                "sort_order": play.get("sortOrder"),
 
-        details = play.get("details") or {}
+                "zone_code": details.get("zoneCode"),
 
-        period_info = play.get("periodDescriptor") or {}
+                "reason": details.get("reason"),
 
-        minutes, seconds = map(
-            int,
-            play["timeInPeriod"].split(":")
-        )
+                "hitting_player": details.get("hittingPlayerId"),
 
-        owner = details.get("eventOwnerTeamId")
+                "hittee_player": details.get("hitteePlayerId"),
 
-        is_penalty = (
-            play.get("typeDescKey") == "penalty"
-        )
+                "scoring_player": details.get("scoringPlayerId"),
 
-        rows.append({
+                "assist1_player": details.get("assist1PlayerId"),
 
-            "game_id": game_id,
+                "assist2_player": details.get("assist2PlayerId")
+            }
 
-            "event_id": play.get("eventId"),
+            all_events.append(row)
 
-            "sort_order": play.get(
-                "sortOrder",
-                play.get("eventId")
-            ),
+        if (i + 1) % 500 == 0:
+            print(f"Processed {i + 1}/{len(json_files)} games")
 
-            "period": period_info.get("number"),
+    except Exception as e:
+        failed_files.append((file_path.name, str(e)))
 
-            "period_type": period_info.get("periodType"),
+# 3. CREATE DATAFRAME
 
-            "period_seconds": minutes * 60 + seconds,
 
-            "type_desc": play.get("typeDescKey"),
+tidy_df = pd.DataFrame(all_events)
 
-            "x_raw": details.get("xCoord"),
 
-            "y_raw": details.get("yCoord"),
+# 4. SAVE CSV
 
-            "owner_is_home": (
-                None if owner is None
-                else int(owner == home_id)
-            ),
+tidy_df.to_csv(TIDY_PATH, index=False)
 
-            "pen_code": (
-                details.get("typeCode")
-                if is_penalty else None
-            ),
 
-            "pen_duration": (
-                details.get("duration")
-                if is_penalty else None
-            )
 
-        })
+# Work exclusively from tidy_df
+df = tidy_df.copy()
 
-    events = pd.DataFrame(rows)
+print("Dataset loaded:", df.shape)
+print("Available columns:", df.columns.tolist())
 
-    numeric_columns = [
-        "event_id",
-        "sort_order",
-        "period",
-        "period_seconds",
-        "x_raw",
-        "y_raw",
-        "owner_is_home",
-        "pen_duration"
-    ]
-
-    for col in numeric_columns:
-        events[col] = pd.to_numeric(
-            events[col],
-            errors="coerce"
-        )
-
-    return events
-
-"download events for every game in your dataset"
-def fetch_and_parse(game_id):
-
-    js = fetch_game_json(game_id)
-
-    if js is None:
-        return None
-
-    return parse_game(js)
-
-
-game_ids = sorted(feats["game_id"].unique())
-
-print("Total games to download:", len(game_ids))
-
-with ThreadPoolExecutor(max_workers=8) as executor:
-
-    downloaded = list(
-        tqdm(
-            executor.map(fetch_and_parse, game_ids),
-            total=len(game_ids),
-            desc="Downloading NHL events"
-        )
-    )
-
-valid_events = [
-    df for df in downloaded
-    if df is not None and not df.empty
+# Verify required columns
+required_columns = [
+    "event_id", "period", "period_type", "time_in_period",
+    "event_type", "team", "x", "y", "shot_type",
+    "shooting_player", "situation_code", "game_id",
+    "season_id", "game_type", "home_team", "away_team",
+    "sort_order"
 ]
 
-if len(valid_events) != len(game_ids):
-    failed = [
-        game_ids[i]
-        for i, df in enumerate(downloaded)
-        if df is None or df.empty
-    ]
+missing = [col for col in required_columns if col not in df.columns]
 
-    raise RuntimeError(
-        f"Failed to retrieve events for {len(failed)} games. "
-        f"First failed IDs: {failed[:10]}. "
-        "Retry this step before continuing."
-    )
+if missing:
+    raise ValueError(f"Missing required columns: {missing}")
 
-events = pd.concat(
-    valid_events,
-    ignore_index=True
+# Convert numeric columns
+numeric_columns = [
+    "event_id", "period", "x", "y",
+    "shooting_player", "game_id", "season_id",
+    "game_type", "sort_order"
+]
+
+for col in numeric_columns:
+    df[col] = pd.to_numeric(df[col], errors="coerce")
+
+# Convert event time to seconds
+def time_to_seconds(value):
+    if pd.isna(value):
+        return np.nan
+
+    try:
+        minutes, seconds = str(value).split(":")
+        return int(minutes) * 60 + int(seconds)
+    except (ValueError, TypeError):
+        return np.nan
+
+df["period_seconds"] = df["time_in_period"].apply(time_to_seconds)
+
+# Calculate elapsed game seconds
+df["game_seconds"] = (
+    (df["period"] - 1) * 1200
+    + df["period_seconds"]
 )
 
-events = (
-    events
-    .drop_duplicates(["game_id", "event_id"])
-    .sort_values(["game_id", "sort_order"])
-    .reset_index(drop=True)
+# Ensure coordinates are numeric
+df["x"] = pd.to_numeric(df["x"], errors="coerce")
+df["y"] = pd.to_numeric(df["y"], errors="coerce")
+
+
+# Select shot-related events
+shot_types = [
+    "shot-on-goal",
+    "goal",
+    "missed-shot"
+]
+
+shots = df[
+    df["event_type"].isin(shot_types)
+].copy()
+
+# Exclude shootout events
+shots = shots[
+    shots["period_type"] != "SO"
+].copy()
+
+# Remove events without coordinates
+shots = shots.dropna(subset=["x", "y"]).copy()
+
+# Target variable
+shots["is_goal"] = (
+    shots["event_type"] == "goal"
+).astype(int)
+
+"""Question 1 Basic Features"""
+
+# 1. Game period
+shots["game_period"] = pd.to_numeric(
+    shots["period"], errors="coerce"
 )
 
-print("\nNHL events downloaded successfully!")
-print("Total events:", len(events))
-print("Total games:", events["game_id"].nunique())
+# 2. Game seconds
+shots["game_seconds"] = (
+    (shots["game_period"] - 1) * 1200
+    + shots["period_seconds"]
+)
 
-display(events.head())
+# 3. Shot coordinates
+shots["x_coord"] = shots["x"]
+shots["y_coord"] = shots["y"]
 
-"""Question 2
+# 4. Shot distance
+shots["shot_distance"] = np.sqrt(
+    (89 - shots["x_coord"]) ** 2
+    + shots["y_coord"] ** 2
+)
 
-"""
-
-"""Creates previous-event features"""
-def add_last_event_features(shots, events):
-
-    ev = events.copy()
-
-    ev = ev.sort_values(
-        ["game_id", "sort_order"]
-    ).reset_index(drop=True)
-
-    # Calculate absolute game time
-    ev["game_seconds"] = (
-        (ev["period"] - 1) * 1200
-        + ev["period_seconds"]
+# 5. Shot angle
+shots["shot_angle"] = np.degrees(
+    np.arctan2(
+        shots["y_coord"],
+        89 - shots["x_coord"]
     )
+)
 
-    group = ev.groupby("game_id")
+"""Question 2 Previous events"""
 
-    previous_columns = [
-        "type_desc",
-        "x_raw",
-        "y_raw",
-        "game_seconds",
-        "period",
-        "owner_is_home"
+# Sort all events chronologically within each game
+df = df.sort_values(
+    ["game_id", "sort_order"]
+).copy()
+
+# Previous event within the same game
+grouped = df.groupby("game_id", sort=False)
+
+df["last_event_type"] = grouped["event_type"].shift(1)
+df["last_x"] = grouped["x"].shift(1)
+df["last_y"] = grouped["y"].shift(1)
+df["last_game_seconds"] = grouped["game_seconds"].shift(1)
+
+# Extract previous event information
+previous_events = df[
+    [
+        "game_id",
+        "event_id",
+        "last_event_type",
+        "last_x",
+        "last_y",
+        "last_game_seconds"
     ]
+].copy()
 
-    # Retrieve the immediately preceding event
-    for col in previous_columns:
+# Merge previous-event information into shots
+shots = shots.merge(
+    previous_events,
+    on=["game_id", "event_id"],
+    how="left",
+    validate="one_to_one"
+)
 
-        ev["prev_ " + col] = (
-            group[col].shift(1)
-        )
+# Time since previous event
+shots["time_since_last"] = (
+    shots["game_seconds"] -
+    shots["last_game_seconds"]
+)
 
-    # Retain shot and goal events
-    previous_events = ev[
-        ev["type_desc"].isin(
-            ["shot-on-goal", "goal"]
-        )
-    ][
+# Distance from previous event
+shots["distance_from_last"] = np.sqrt(
+    (shots["x_coord"] - shots["last_x"]) ** 2
+    + (shots["y_coord"] - shots["last_y"]) ** 2
+)
+
+"""Question 3 Rebound features"""
+
+# Rebound if immediately preceding event was a shot on goal
+shots["rebound"] = (
+    shots["last_event_type"] == "shot-on-goal"
+)
+
+# Previous event angle
+shots["last_shot_angle"] = np.degrees(
+    np.arctan2(
+        shots["last_y"],
+        89 - shots["last_x"]
+    )
+)
+
+# Calculate angle difference
+angle_difference = (
+    shots["shot_angle"]
+    - shots["last_shot_angle"]
+    + 180
+) % 360 - 180
+
+shots["angle_change"] = np.where(
+    shots["rebound"],
+    np.abs(angle_difference),
+    0
+)
+
+# Speed between consecutive events
+shots["speed"] = np.where(
+    shots["time_since_last"] > 0,
+    shots["distance_from_last"] /
+    shots["time_since_last"],
+    np.nan
+)
+
+"""Bonus Question"""
+
+# BONUS QUESTION: POWER PLAY FEATURES
+
+
+TIDY_PATH = "/content/IFT6758_new_dataset/data/tidy_games_new.csv"
+
+
+# 1. Load only required columns from CSV
+
+
+required_columns = [
+    "game_id",
+    "event_id",
+    "event_type",
+    "situation_code",
+    "team",
+    "home_team",
+    "period",
+    "period_type",
+    "time_in_period",
+    "sort_order"
+]
+
+pp_events = pd.read_csv(
+    TIDY_PATH,
+    usecols=required_columns,
+    dtype={
+        "game_id": "int32",
+        "event_id": "int32",
+        "event_type": "category",
+        "situation_code": "string",
+        "team": "category",
+        "home_team": "category",
+        "period_type": "category"
+    }
+)
+
+
+
+# 2. Extract skater counts
+
+
+def extract_skaters(code):
+
+    if pd.isna(code):
+        return np.nan, np.nan
+
+    try:
+        code = str(int(float(code))).zfill(4)
+
+        if len(code) != 4 or not code.isdigit():
+            return np.nan, np.nan
+
+        away = int(code[1])
+        home = int(code[2])
+
+        return away, home
+
+    except (ValueError, TypeError):
+        return np.nan, np.nan
+
+
+skater_counts = pp_events["situation_code"].apply(
+    extract_skaters
+)
+
+pp_events["code_away_skaters"] = [
+    x[0] for x in skater_counts
+]
+
+pp_events["code_home_skaters"] = [
+    x[1] for x in skater_counts
+]
+
+del skater_counts
+gc.collect()
+
+# 3. Simulated home and away skater counts
+
+pp_events["sim_home_skaters"] = (
+    pp_events["code_home_skaters"]
+)
+
+pp_events["sim_away_skaters"] = (
+    pp_events["code_away_skaters"]
+)
+
+# 4. Calculate game time
+
+def time_to_seconds(value):
+
+    if pd.isna(value):
+        return np.nan
+
+    try:
+        minutes, seconds = str(value).split(":")
+        return int(minutes) * 60 + int(seconds)
+    except:
+        return np.nan
+
+
+pp_events["period"] = pd.to_numeric(
+    pp_events["period"], errors="coerce"
+)
+
+pp_events["sort_order"] = pd.to_numeric(
+    pp_events["sort_order"], errors="coerce"
+)
+
+pp_events["period_seconds"] = (
+    pp_events["time_in_period"].apply(time_to_seconds)
+)
+
+pp_events["game_seconds"] = (
+    (pp_events["period"] - 1) * 1200
+    + pp_events["period_seconds"]
+)
+
+# 5. Identify power-play situations
+
+pp_events["pp_state"] = np.select(
+    [
+        pp_events["sim_home_skaters"] >
+        pp_events["sim_away_skaters"],
+
+        pp_events["sim_away_skaters"] >
+        pp_events["sim_home_skaters"]
+    ],
+    [1, -1],
+    default=0
+)
+
+# 6. Calculate time since power-play start
+
+pp_events.sort_values(
+    ["game_id", "sort_order"],
+    inplace=True
+)
+
+pp_events.reset_index(drop=True, inplace=True)
+
+# Detect changes in home and away skater counts
+home_changed = (
+    pp_events.groupby("game_id")["sim_home_skaters"]
+    .transform(lambda x: x.ne(x.shift()))
+)
+
+away_changed = (
+    pp_events.groupby("game_id")["sim_away_skaters"]
+    .transform(lambda x: x.ne(x.shift()))
+)
+
+# Start a new segment when either count changes
+pp_events["skater_combination_changed"] = (
+    home_changed | away_changed
+)
+
+# Assign segment numbers within each game
+pp_events["pp_segment"] = (
+    pp_events.groupby("game_id")[
+        "skater_combination_changed"
+    ].cumsum()
+)
+
+# Find the beginning of each segment
+pp_events["pp_start_seconds"] = (
+    pp_events.groupby(
+        ["game_id", "pp_segment"]
+    )["game_seconds"]
+    .transform("min")
+)
+
+# Calculate elapsed time during a skater advantage
+pp_events["time_since_pp_start"] = np.where(
+    (pp_events["pp_state"] != 0)
+    & pp_events["game_seconds"].notna()
+    & pp_events["pp_start_seconds"].notna(),
+
+    pp_events["game_seconds"]
+    - pp_events["pp_start_seconds"],
+
+    np.nan
+)
+
+
+
+
+# 7. Friendly and opposing skaters
+
+is_home = (
+    pp_events["team"] == pp_events["home_team"]
+)
+
+pp_events["friendly_skaters"] = np.where(
+    is_home,
+    pp_events["sim_home_skaters"],
+    pp_events["sim_away_skaters"]
+)
+
+pp_events["opposing_skaters"] = np.where(
+    is_home,
+    pp_events["sim_away_skaters"],
+    pp_events["sim_home_skaters"]
+)
+
+# 8. Keep only shot events
+
+shot_types = [
+    "shot-on-goal",
+    "goal",
+    "missed-shot"
+]
+
+pp_features = pp_events.loc[
+    pp_events["event_type"].isin(shot_types)
+    & (pp_events["period_type"] != "SO"),
+    [
+        "game_id",
+        "event_id",
+        "time_since_pp_start",
+        "friendly_skaters",
+        "opposing_skaters",
+        "code_home_skaters",
+        "code_away_skaters",
+        "sim_home_skaters",
+        "sim_away_skaters"
+    ]
+].copy()
+
+del pp_events
+gc.collect()
+
+
+
+# 9. Merge power-play features into shots FIRST
+
+# Remove old bonus columns if they exist from a previous run
+bonus_columns = [
+    "time_since_pp_start",
+    "friendly_skaters",
+    "opposing_skaters",
+    "sim_home_skaters",
+    "sim_away_skaters"
+]
+
+shots.drop(
+    columns=[
+        col for col in bonus_columns
+        if col in shots.columns
+    ],
+    inplace=True
+)
+
+# Merge power-play features
+shots = shots.merge(
+    pp_features[
         [
             "game_id",
             "event_id",
-            "prev_ type_desc",
-            "prev_ x_raw",
-            "prev_ y_raw",
-            "prev_ game_seconds",
-            "prev_ period",
-            "prev_ owner_is_home"
-        ]
-    ]
-
-    # Merge previous events with the shot dataset
-    result = shots.merge(
-        previous_events,
-        on=["game_id", "event_id"],
-        how="left"
-    )
-
-    # Previous event type
-    result["last_event_type"] = (
-        result["prev_ type_desc"]
-    )
-
-    # Previous event coordinates in the shooter's frame
-    result["last_x"] = (
-        result["prev_ x_raw"] * result["attack_dir"]
-    )
-
-    result["last_y"] = (
-        result["prev_ y_raw"] * result["attack_dir"]
-    )
-
-    same_period = (
-        result["prev_ period"] == result["period"]
-    )
-
-    # Time since previous event
-    result["time_since_last"] = (
-        result["game_seconds"]
-        - result["prev_ game_seconds"]
-    ).where(same_period)
-
-    # Distance from previous event
-    result["distance_from_last"] = np.hypot(
-        result["x_coord"] - result["last_x"],
-        result["y_coord"] - result["last_y"]
-    ).where(same_period)
-
-    # Determine whether previous event belongs to shooter's team
-    result["last_event_same_team"] = np.where(
-        result["prev_ owner_is_home"].isna(),
-        np.nan,
-        (
-            result["prev_ owner_is_home"]
-            == result["shooter_is_home"]
-        ).astype(float)
-    )
-
-    return result
-
-
-feats = add_last_event_features(
-    feats,
-    events
-)
-
-"""Question 3"""
-
-"""Creates rebound and speed features"""
-def add_rebound_speed_features(df):
-
-    df = df.copy()
-
-    # Identify rebounds
-    df["rebound"] = (
-        df["last_event_type"] == "shot-on-goal"
-    ).astype(int)
-
-    # Calculate previous shot angle
-    previous_angle = np.degrees(
-        np.arctan2(
-            df["last_y"],
-            NET_X - df["last_x"]
-        )
-    )
-
-    # Calculate angle change for rebounds
-    df["angle_change"] = np.where(
-        df["rebound"] == 1,
-        np.abs(
-            df["shot_angle_signed"] - previous_angle
-        ),
-        0.0
-    )
-
-    # Calculate puck movement speed
-    df["speed"] = (
-        df["distance_from_last"]
-        / df["time_since_last"].clip(lower=1)
-    )
-
-    return df
-
-
-feats = add_rebound_speed_features(feats)
-
-
-"""Creates power-play and penalty features"""
-
-#defining the penalty rules
-def penalty_spec(code, duration):
-
-    code = (
-        str(code).upper()
-        if code is not None and not pd.isna(code)
-        else ""
-    )
-
-    # These penalties do not create a power play
-    if code in ("MIS", "GAME", "GMIS", "PS"):
-        return None
-
-    if duration is None or pd.isna(duration):
-
-        duration = {
-            "MIN": 2,
-            "BEN": 2,
-            "MAJ": 5,
-            "MAT": 5
-        }.get(code)
-
-    if duration in (2, 4):
-        return int(duration), False
-
-    if duration == 5:
-        return 5, True
-
-    return None
-
-  #creates the power-play simulator
-def simulate_powerplay(rows):
-
-    running = {
-        True: [],
-        False: []
-    }
-
-    queue = {
-        True: [],
-        False: []
-    }
-
-    state = {
-        "adv": None,
-        "start": 0.0
-    }
-
-    output = []
-
-    def update(t):
-
-        nh = len(running[True])
-        na = len(running[False])
-
-        advantage = (
-            "away" if nh > na
-            else "home" if na > nh
-            else None
-        )
-
-        if advantage != state["adv"]:
-
-            state["adv"] = advantage
-            state["start"] = t
-
-    def promote(team, t):
-
-        while queue[team] and len(running[team]) < 2:
-
-            seconds, segments, major = queue[team].pop(0)
-
-            running[team].append([
-                t + seconds,
-                segments,
-                major
-            ])
-
-    def advance(t):
-
-        while True:
-
-            due = [
-                (p[0], team, p)
-                for team in (True, False)
-                for p in running[team]
-                if p[0] <= t
-            ]
-
-            if not due:
-                break
-
-            expiry, team, penalty = min(
-                due,
-                key=lambda x: x[0]
-            )
-
-            running[team].remove(penalty)
-
-            promote(team, expiry)
-
-            update(expiry)
-
-    for kind, t, owner, code, duration, base, eid in rows:
-
-        advance(t)
-
-        owner_ok = (
-            owner is not None
-            and not pd.isna(owner)
-        )
-
-        if kind == "penalty":
-
-            spec = penalty_spec(code, duration)
-
-            if spec is None or not owner_ok:
-                continue
-
-            minutes, major = spec
-
-            team = bool(owner)
-
-            segments = 2 if minutes == 4 else 1
-
-            penalty = [
-                minutes * 60,
-                segments,
-                major
-            ]
-
-            if len(running[team]) < 2:
-
-                running[team].append([
-                    t + penalty[0],
-                    segments,
-                    major
-                ])
-
-            else:
-
-                queue[team].append(tuple(penalty))
-
-            update(t)
-
-        else:
-
-            nh = len(running[True])
-            na = len(running[False])
-
-            # Normal 5v5 or regular-season 3v3 overtime
-            if base == 5:
-
-                home_skaters = 5 - nh
-                away_skaters = 5 - na
-
-            else:
-
-                home_skaters = min(
-                    5,
-                    3 + max(0, na - nh)
-                )
-
-                away_skaters = min(
-                    5,
-                    3 + max(0, nh - na)
-                )
-
-            # Record state before processing a goal
-            pp_seconds = (
-                t - state["start"]
-                if state["adv"] is not None
-                else 0.0
-            )
-
-            output.append((
-                eid,
-                home_skaters,
-                away_skaters,
-                pp_seconds
-            ))
-
-            # A power-play goal can end the opponent's minor penalty
-            if kind == "goal" and owner_ok:
-
-                scorer = bool(owner)
-                opponent = not scorer
-
-                if len(running[opponent]) > len(running[scorer]):
-
-                    minors = [
-                        p for p in running[opponent]
-                        if not p[2]
-                    ]
-
-                    if minors:
-
-                        penalty = min(
-                            minors,
-                            key=lambda p: p[0]
-                        )
-
-                        if penalty[0] - t > 120:
-
-                            penalty[0] = t + 120
-
-                        else:
-
-                            running[opponent].remove(penalty)
-
-                            promote(opponent, t)
-
-                        update(t)
-
-    return output
-
-def add_powerplay_features(shots, events):
-
-    ev = events[
-        events["type_desc"].isin(
-            ["penalty", "goal", "shot-on-goal"]
-        )
-    ].copy()
-
-    ev = ev.sort_values(
-        ["game_id", "sort_order"]
-    )
-
-    ev["game_seconds"] = (
-        (ev["period"] - 1) * 1200
-        + ev["period_seconds"]
-    )
-
-    # Regular-season overtime is 3v3
-    ev["base"] = np.where(
-        ev["period"] >= 4,
-        3,
-        5
-    )
-
-    ev["kind"] = ev["type_desc"].map({
-        "penalty": "penalty",
-        "goal": "goal",
-        "shot-on-goal": "shot"
-    })
-
-    results = []
-
-    columns = [
-        "kind",
-        "game_seconds",
-        "owner_is_home",
-        "pen_code",
-        "pen_duration",
-        "base",
-        "event_id"
-    ]
-
-    for game_id, group in tqdm(
-        ev.groupby("game_id"),
-        desc="Calculating power-play features"
-    ):
-
-        rows = [
-            tuple(row)
-            for row in group[columns].itertuples(
-                index=False,
-                name=None
-            )
-        ]
-
-        game_results = simulate_powerplay(rows)
-
-        results.extend([
-            (game_id,) + result
-            for result in game_results
-        ])
-
-    pp = pd.DataFrame(
-        results,
-        columns=[
-            "game_id",
-            "event_id",
-            "home_skaters",
-            "away_skaters",
-            "time_since_pp_start"
-        ]
-    )
-
-    result = shots.merge(
-        pp.drop_duplicates(
-            ["game_id", "event_id"]
-        ),
-        on=["game_id", "event_id"],
-        how="left"
-    )
-
-    is_home = result["shooter_is_home"] == 1
-
-    result["friendly_skaters"] = np.where(
-        is_home,
-        result["home_skaters"],
-        result["away_skaters"]
-    )
-
-    result["opposing_skaters"] = np.where(
-        is_home,
-        result["away_skaters"],
-        result["home_skaters"]
-    )
-
-    return result
-
-
-feats = add_powerplay_features(
-    feats,
-    events
-)
-
-"""Validating power-play features against situation codes"""
-sc = feats["situation_code"].astype(str).str.zfill(4)
-
-away_sc = sc.str[1].astype(int)
-home_sc = sc.str[2].astype(int)
-
-is_home = feats["shooter_is_home"] == 1
-
-feats["friendly_skaters_sc"] = np.where(
-    is_home,
-    home_sc,
-    away_sc
-)
-
-feats["opposing_skaters_sc"] = np.where(
-    is_home,
-    away_sc,
-    home_sc
-)
-
-agree = (
-    (feats["friendly_skaters"] == feats["friendly_skaters_sc"])
-    &
-    (feats["opposing_skaters"] == feats["opposing_skaters_sc"])
-)
-
-print(
-    "Overall agreement: {:.2f}%".format(
-        agree.mean() * 100
-    )
-)
-
-# Exclude cases where the situation code shows a pulled goalie
-six = (
-    (feats["friendly_skaters_sc"] == 6)
-    |
-    (feats["opposing_skaters_sc"] == 6)
-)
-
-if (~six).any():
-
-    print(
-        "Agreement without pulled-goalie cases: {:.2f}%".format(
-            agree[~six].mean() * 100
-        )
-    )
-
-print("\nAgreement by period:")
-
-print(
-    agree.groupby(
-        feats["period"].clip(upper=4)
-    ).mean()
-)
-
-feats["skater_diff"] = (
-    feats["friendly_skaters"]
-    - feats["opposing_skaters"]
-)
-
-print("Additional features created!")
-
-display(
-    feats[
-        [
+            "time_since_pp_start",
             "friendly_skaters",
             "opposing_skaters",
-            "skater_diff"
+            "sim_home_skaters",
+            "sim_away_skaters"
         ]
-    ].head()
+    ],
+    on=["game_id", "event_id"],
+    how="left",
+    validate="one_to_one"
 )
 
-"""final dictionary"""
-
-FEATURE_DICT = pd.DataFrame([
-
-    ("game_seconds", "Total elapsed game time"),
-
-    ("period", "Period number"),
-
-    ("x_coord", "Normalized horizontal shot coordinate"),
-
-    ("y_coord", "Normalized vertical shot coordinate"),
-
-    ("shot_distance", "Distance between shot and goal"),
-
-    ("shot_angle", "Absolute angle of the shot"),
-
-    ("shot_type", "Type of shot"),
-
-    ("last_event_type", "Immediately preceding event"),
-
-    ("last_x", "Previous event X coordinate"),
-
-    ("last_y", "Previous event Y coordinate"),
-
-    ("time_since_last", "Time since previous event"),
-
-    ("distance_from_last", "Distance from previous event"),
-
-    ("rebound", "Indicates whether the shot is a rebound"),
-
-    ("angle_change", "Change in shooting angle"),
-
-    ("speed", "Estimated puck movement speed"),
-
-    ("empty_net", "Indicates whether the goalie is absent"),
-
-    ("friendly_skaters", "Number of shooting-team skaters"),
-
-    ("opposing_skaters", "Number of opponent skaters"),
-
-    ("time_since_pp_start", "Elapsed power-play time"),
-
-    ("skater_diff", "Difference in skater counts"),
-
-    ("last_event_same_team", "Whether previous event belongs to shooting team"),
-
-    ("shooter_is_home", "Indicates whether shooter belongs to home team")
-
-], columns=["Feature", "Description"])
 
 
-display(FEATURE_DICT)
+# 10. Extract situation-code skater counts
 
-"""creating final dataset"""
+# Read situation_code only if it is not already in shots
+if "situation_code" not in shots.columns:
 
-ID_COLS = [
+    situation_lookup = pd.read_csv(
+        TIDY_PATH,
+        usecols=[
+            "game_id",
+            "event_id",
+            "situation_code"
+        ]
+    )
+
+    situation_lookup.drop_duplicates(
+        subset=["game_id", "event_id"],
+        inplace=True
+    )
+
+    shots = shots.merge(
+        situation_lookup,
+        on=["game_id", "event_id"],
+        how="left",
+        validate="one_to_one"
+    )
+
+    del situation_lookup
+    gc.collect()
+
+
+def extract_skaters(code):
+
+    if pd.isna(code):
+        return np.nan, np.nan
+
+    try:
+        code = str(int(float(code))).zfill(4)
+
+        if len(code) != 4 or not code.isdigit():
+            return np.nan, np.nan
+
+        return int(code[1]), int(code[2])
+
+    except (ValueError, TypeError):
+        return np.nan, np.nan
+
+
+skater_counts = shots["situation_code"].apply(
+    extract_skaters
+)
+
+shots["code_away_skaters"] = [
+    x[0] for x in skater_counts
+]
+
+shots["code_home_skaters"] = [
+    x[1] for x in skater_counts
+]
+
+del skater_counts
+gc.collect()
+
+# 11. Compare simulated counts against situation code
+
+valid = shots[
+    [
+        "sim_home_skaters",
+        "sim_away_skaters",
+        "code_home_skaters",
+        "code_away_skaters"
+    ]
+].dropna()
+
+agreement = (
+    (valid["sim_home_skaters"] == valid["code_home_skaters"])
+    &
+    (valid["sim_away_skaters"] == valid["code_away_skaters"])
+)
+
+
+
+if len(valid) > 0:
+    print(
+        f"Skater agreement: {agreement.mean() * 100:.2f}%"
+    )
+else:
+    print("No valid rows available for comparison.")
+
+del valid, agreement
+gc.collect()
+
+
+
+# 12. Select final feature columns
+
+final_columns = [
     "game_id",
     "event_id",
     "season_id",
     "game_type",
     "team",
     "home_team",
-    "shooting_player"
-]
+    "shooting_player",
+    "is_goal",
 
-NUMERIC_FEATURES = [
+    # Basic features
     "game_seconds",
-    "period",
+    "game_period",
     "x_coord",
     "y_coord",
     "shot_distance",
     "shot_angle",
+    "shot_type",
+
+    # Previous-event features
+    "last_event_type",
     "last_x",
     "last_y",
     "time_since_last",
     "distance_from_last",
+
+    # Rebound features
     "rebound",
     "angle_change",
     "speed",
-    "empty_net",
-    "friendly_skaters",
-    "opposing_skaters",
+
+    # Bonus power-play features
     "time_since_pp_start",
-    "skater_diff",
-    "last_event_same_team",
-    "shooter_is_home"
+    "friendly_skaters",
+    "opposing_skaters"
 ]
 
-CATEGORICAL_FEATURES = [
-    "shot_type",
-    "last_event_type"
+missing_columns = [
+    col for col in final_columns
+    if col not in shots.columns
 ]
 
-ALL_FEATURES = (
-    NUMERIC_FEATURES
-    + CATEGORICAL_FEATURES
+if missing_columns:
+    raise KeyError(
+        f"Missing columns: {missing_columns}"
+    )
+
+features_df = shots[final_columns].copy()
+
+# 13. Save final dataset
+
+OUTPUT_DIR = Path(
+    "/content/IFT6758_new_dataset"
 )
 
-final = feats[
-    ID_COLS + ["is_goal"] + ALL_FEATURES
-].copy()
-
-print("Final dataset shape:", final.shape)
-
-print("\nTarget distribution:")
-print(final["is_goal"].value_counts())
-
-print("\nFeature count:", len(ALL_FEATURES))
-
-display(final.head())
-
-"""Performing Data Analysis"""
-
-fig, axes = plt.subplots(
-    1, 3,
-    figsize=(18, 5)
+OUTPUT_DIR.mkdir(
+    parents=True,
+    exist_ok=True
 )
 
-# Goal rate by previous event
-event_rate = (
-    final.groupby("last_event_type")["is_goal"]
-    .agg(["mean", "count"])
-)
+#final datset with 26 columns generated as output
+OUTPUT_PATH = OUTPUT_DIR / "features_final.csv"
 
-event_rate = event_rate[
-    event_rate["count"] > 30
-].sort_values("mean")
-
-axes[0].barh(
-    event_rate.index.astype(str),
-    event_rate["mean"] * 100
-)
-
-axes[0].set_title("Goal Rate by Previous Event")
-axes[0].set_xlabel("Goal Rate (%)")
-
-
-# Rebound vs non-rebound
-rebound_rate = (
-    final.groupby("rebound")["is_goal"].mean() * 100
-)
-
-axes[1].bar(
-    ["Non-rebound", "Rebound"],
-    [
-        rebound_rate.get(0, 0),
-        rebound_rate.get(1, 0)
-    ]
-)
-
-axes[1].set_title("Rebound vs Non-rebound")
-axes[1].set_ylabel("Goal Rate (%)")
-
-
-# Goal rate by skater difference
-skater_rate = (
-    final[final["empty_net"] == 0]
-    .groupby("skater_diff")["is_goal"]
-    .agg(["mean", "count"])
-)
-
-skater_rate = skater_rate[
-    skater_rate["count"] > 30
-]
-
-axes[2].bar(
-    skater_rate.index.astype(str),
-    skater_rate["mean"] * 100
-)
-
-axes[2].set_title("Goal Rate by Skater Difference")
-axes[2].set_xlabel("Friendly - Opposing Skaters")
-axes[2].set_ylabel("Goal Rate (%)")
-
-plt.tight_layout()
-plt.show()
-
-OUTPUT_PATH = DATA_DIR / "features_2016_2023_regular.csv"
-
-DICTIONARY_PATH = DATA_DIR / "feature_dictionary.csv"
-
-final.to_csv(
+features_df.to_csv(
     OUTPUT_PATH,
     index=False
 )
 
-FEATURE_DICT.to_csv(
-    DICTIONARY_PATH,
-    index=False
-)
 
-print("Files saved successfully!")
 
-print("\nFeature dataset:")
-print(OUTPUT_PATH)
-
-print("\nFeature dictionary:")
-print(DICTIONARY_PATH)
-
-print("\nFinal shape:", final.shape)
-
-check = pd.read_csv(OUTPUT_PATH)
-
-print("Saved dataset shape:", check.shape)
-
-display(check.head())
-
-"""QUESTION 5 Wandb Editing"""
-#Load your final dataset
-import pandas as pd
-
-DATA_PATH = "/content/IFT-6758/ift6758/data_collection/data/features_2016_2023_regular.csv"
-
-df = pd.read_csv(DATA_PATH)
-
-#Filter the required game
-game_df = df[df["game_id"] == 2017021065].copy()
-
-assert not game_df.empty, "No rows found for this game ID!"
-assert game_df["game_id"].nunique() == 1
-assert game_df["game_id"].iloc[0] == game_id
-
-print("Game filtering successful!")
-
-#Upload the filtered DataFrame with all of the features that created as a CSV
-import wandb
-wandb.login()
-run = wandb.init(project="my_project")
-artifact = wandb.Artifact(
-    "wpg_v_wsh_2017021065",
-    type="dataset"
-)
-
-my_table = wandb.Table(dataframe=game_df)
-
-artifact.add(
-    my_table,
-    "wpg_v_wsh_2017021065"
-)
-
-run.log_artifact(artifact)
-
-print("Upload submitted!")
-print("Run URL:", run.url)
-print("Run path:", run.path)
-wandb.finish()
+gc.collect()
