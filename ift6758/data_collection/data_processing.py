@@ -35,7 +35,10 @@ def tidy_games():
         "previous_ev_x": "previous_ev_x",
         "previous_ev_y": "previous_ev_y",
         "previous_ev_distance": "previous_ev_distance",
-        "time_from_last_ev": "time_from_last_ev"
+        "time_from_last_ev": "time_from_last_ev",
+        "home_players": "home_players",
+        "away_players": "away_players",
+        "power_play_length": "power_play_length"
     }
 
     raw_dir = Path(__file__).parent / "data" / "raw"
@@ -45,7 +48,7 @@ def tidy_games():
         game = json.loads(raw_path.read_text(encoding="utf-8"))
         plays = pd.json_normalize(game["plays"])
         
-        # Set the time in seconds
+        # Set the time
         minutes_secs = plays["timeInPeriod"].str.split(":", expand=True)
         plays["secs_since_start"] = minutes_secs[0].astype(int) * 60 + minutes_secs[1].astype(int) + (plays["periodDescriptor.number"].astype(int)-1) * 1200
         
@@ -67,7 +70,7 @@ def tidy_games():
         keep = plays["typeDescKey"].isin(["shot-on-goal", "goal"])
         shots = plays.loc[keep].copy()
 
-        # Add previous event info
+        # Add info of previous event
         previous_play = plays.shift()
         
         shots["previous_ev_type"] = previous_play["typeDescKey"]
@@ -75,6 +78,72 @@ def tidy_games():
         shots["previous_ev_y"] = previous_play["details.yCoord"]
         shots["previous_ev_distance"] = np.sqrt((shots["details.xCoord"] - shots["previous_ev_x"]) ** 2 + (shots["details.yCoord"] - shots["previous_ev_y"]) ** 2)
         shots["time_from_last_ev"] = shots["secs_since_start"] - previous_play["secs_since_start"]
+
+        ### Bonus question ###
+        # Add counters
+        shots["home_players"] = 5
+        shots["away_players"] = 5
+        shots["stopped_a_penalty"] = False
+        shots["power_play_length"] = 0
+
+        # Select penalties and their length
+        penalties = plays[plays["typeDescKey"] == "penalty"]
+        penalties = penalties.rename(columns=lambda c: c.replace(".", "_"))
+        if "details_duration" not in penalties.columns:
+            penalties["details_duration"] = np.nan
+        penalties["end"] = penalties["secs_since_start"] + penalties["details_duration"] * 60 
+
+        # Each penalty lowers the number of players by 1 in a given period. The for loop is long, but required since as much as 2 penalties can affect the same event
+        if not penalties.empty:
+            for penalty in penalties.itertuples(): 
+                # Some penalties have no duration, so we remove them
+                if penalty.details_duration not in (2, 4, 5):
+                    continue
+                
+                # Get opponent goals during the penalty range which haven't terminated a penalty
+                opp_goals = shots[
+                    (shots["typeDescKey"] == "goal") & 
+                    (shots["secs_since_start"] >= penalty.secs_since_start) & 
+                    (penalty.end > shots["secs_since_start"]) & 
+                    (shots["details.eventOwnerTeamId"] != penalty.details_eventOwnerTeamId) & 
+                    (shots["stopped_a_penalty"] == False)
+                    ]
+
+                # When such a goal is scored, one minor (2 min) penalty of the underhanded team is terminated. We mark such a goal so it doesn't terminate multiple penalties
+                if penalty.details_duration == 2 and not opp_goals.empty:
+                    first_opp_goal = opp_goals.iloc[0]
+                    penalty_end = first_opp_goal["secs_since_start"]
+                    shots.loc[first_opp_goal.name, "stopped_a_penalty"] = True
+                else:
+                    penalty_end = penalty.end
+
+                # Lower the number of players in all event in the defined time range
+                is_home_team = penalty.details_eventOwnerTeamId == home_team["id"][0]
+
+                if is_home_team:
+                    shots.loc[
+                        (shots["secs_since_start"] > penalty.secs_since_start) &
+                        (shots["secs_since_start"] <= penalty_end),
+                        "home_players"
+                    ] -= 1
+                else:
+                    shots.loc[
+                        (shots["secs_since_start"] > penalty.secs_since_start) &
+                        (shots["secs_since_start"] <= penalty_end),
+                        "away_players"
+                    ] -= 1
+
+                # In overtime periods, it appears there are no more than 3 skaters on the ice
+                shots["home_players"] = shots["home_players"].mask(shots["periodDescriptor.number"] >= 4, 3)
+                shots["away_players"] = shots["away_players"].mask(shots["periodDescriptor.number"] >= 4, 3)
+
+
+        # Calculate duration of power-play
+        # We must make a for loop here to access the updated previous shot
+        for shot in shots.itertuples():
+            if shot.home_players != shot.away_players:
+                shots.loc[shots["eventId"] == shot.eventId, "power_play_length"] = shot.time_from_last_ev + shots.shift()["power_play_length"]
+
 
         # Column renaming and adding
         shots = shots.reindex(columns=list(column_names)).rename(columns=column_names)
@@ -123,6 +192,7 @@ def tidy_games():
         second = shots["reversed_code"].str[2].astype(int)
 
         shots["strength"] = np.select([first > second, first < second], ["power_play", "shorthanded"], "even")
+        shots = shots.drop(columns="reversed_code")
 
         ### Feature engineering II ###
         shots["rebound"] = shots["previous_ev_type"].eq("shot-on-goal")
@@ -133,30 +203,62 @@ def tidy_games():
         shots["distance_from_net"] = np.sqrt((shots["x_normalized"] - 89) ** 2 + shots["y_normalized"] ** 2)
         shots["angle_from_south"] = np.degrees(np.arctan2(-(shots["x_normalized"] - 89), -shots["y_normalized"]))
 
-        # Question 4 asks for the angle taking the west as 0 (e.g. at (80, 0)), so we shift all angles after computing the difference with previous rebound
+        # Question 4 asks for positive values of angles, taking the west direction (e.g. at (80, 0)) as 0 degrees, so we shift all angles after computing the difference with previous rebound
         previous_shot = shots.shift()
         shots["angle_difference"] = np.where(shots["rebound"] == True, np.abs(shots["angle_from_south"]-previous_shot["angle_from_south"]), 0)
         shots["angle"] = np.abs(shots["angle_from_south"] - 90)
         shots["speed"] = shots["previous_ev_distance"] / shots["time_from_last_ev"]
 
-        # Remove useless columns
-        shots = shots.drop(columns=["reversed_code"])
-
-
         all_plays.append(shots)
+
     df = pd.concat(all_plays, ignore_index=True)
+    df = df.astype({"x": "float64", "y": "float64"})
     return df
 
 
-result = tidy_games()
+df = tidy_games()
 
 
-
+"""
 # For question 3.
 pd.set_option("display.max_columns", None)
 print(result.head(10)) 
 
-# Download to a reusable .csv
+
+# To download the the df, uncomment here
 DATA_DIR = Path(__file__).resolve().parent / "data"
 DATA_DIR.mkdir(exist_ok=True)
 result.to_csv(DATA_DIR / "tidy_games.csv", index=False)
+"""
+
+
+# Milestone 2 step 4.4: Bonus feature evaluation
+row_number = len(df)
+agreements = df[(df["home_players"] == df["situation_code"].astype(str).str[2].astype(int)) & 
+                (df["away_players"] == df["situation_code"].astype(str).str[1].astype(int))
+                ]
+disagreements = df[~df.index.isin(agreements.index)]
+agreement_number = len(agreements)
+proportion = agreement_number/row_number*100
+
+print(disagreements[["home_players", "away_players", "situation_code", "game_id", "period", "time_in_period"]].head(20))
+print(f"df length: {row_number}")
+print(f"number of agreements: {len(agreements)}")
+print(f"disagreement number: {len(disagreements)}")
+print(f"proportion: {proportion:2f}%")
+
+# Export to wandb
+import wandb
+
+run = wandb.init(entity="faycal-kilali-university-of-montreal", project="IFT6758-2026-B03", name="part4")
+
+# create a wandb Artifact for each meaningful step
+artifact = wandb.Artifact(
+    "wpg_v_wsh_2017021065",
+    type="dataset"
+)
+
+# add data
+my_table = wandb.Table(dataframe=df.loc[df["game_id"] == "2017021065"])
+artifact.add(my_table, "wpg_v_wsh_2017021065")
+run.log_artifact(artifact)
