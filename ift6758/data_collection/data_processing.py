@@ -117,21 +117,23 @@ def tidy_games():
                 else:
                     penalty_end = penalty.end
 
-                # Lower the number of players in all event in the defined time range
+                # Lower the number of players in all event in the defined time range if there isn't a double penalty at the same time
                 is_home_team = penalty.details_eventOwnerTeamId == home_team["id"][0]
+                double_penalty = not penalties[(penalties["secs_since_start"] == penalty.secs_since_start) & (penalties.index != penalty.Index) & (penalties["details_eventOwnerTeamId"] != penalty.details_eventOwnerTeamId) & (penalty.details_duration == 5)].empty
 
-                if is_home_team:
-                    shots.loc[
-                        (shots["secs_since_start"] > penalty.secs_since_start) &
-                        (shots["secs_since_start"] <= penalty_end),
-                        "home_players"
-                    ] -= 1
-                else:
-                    shots.loc[
-                        (shots["secs_since_start"] > penalty.secs_since_start) &
-                        (shots["secs_since_start"] <= penalty_end),
-                        "away_players"
-                    ] -= 1
+                if not double_penalty:
+                    if is_home_team:
+                        shots.loc[
+                            (shots["secs_since_start"] > penalty.secs_since_start) &
+                            (shots["secs_since_start"] <= penalty_end),
+                            "home_players"
+                        ] -= 1
+                    else:
+                        shots.loc[
+                            (shots["secs_since_start"] > penalty.secs_since_start) &
+                            (shots["secs_since_start"] <= penalty_end),
+                            "away_players"
+                        ] -= 1
 
                 # In overtime periods, it appears there are no more than 3 skaters on the ice
                 shots["home_players"] = shots["home_players"].mask(shots["periodDescriptor.number"] >= 4, 3)
@@ -222,10 +224,10 @@ df = tidy_games()
 """
 # For question 3.
 pd.set_option("display.max_columns", None)
-print(result.head(10)) 
+print(df.head(10)) 
 
 
-# To download the the df, uncomment here
+# To download the df, uncomment here
 DATA_DIR = Path(__file__).resolve().parent / "data"
 DATA_DIR.mkdir(exist_ok=True)
 result.to_csv(DATA_DIR / "tidy_games.csv", index=False)
@@ -246,6 +248,7 @@ print(f"df length: {row_number}")
 print(f"number of agreements: {len(agreements)}")
 print(f"disagreement number: {len(disagreements)}")
 print(f"proportion: {proportion:2f}%")
+
 
 # Export to wandb
 import wandb
