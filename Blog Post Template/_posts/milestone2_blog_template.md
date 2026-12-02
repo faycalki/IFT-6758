@@ -70,6 +70,7 @@ We engineered four additional features:
 | `angle_change` | Change in shot angle from the previous shot, calculated only for rebounds; otherwise set to 0. |angle_change = Absolute Value of (shot_angle − last_shot_angle)|
 | `speed` | Distance from the previous event divided by the elapsed time since that event. |speed = distance_from_last_event / time_from_last_event|
 
+Then we merged this features also in shots dataframe.
 
 ### 4.4 Power-play features (bonus)
 
@@ -78,26 +79,44 @@ We tracked penalty events and their expiration times to estimate the power-play 
 | Features | Explanation |
 |---|---|
 | `time_since_powerplay_started` | Seconds since the current continuous power play began; reset to 0 when the advantage ended. For stacked penalties, the timer continued until all relevant penalties expired. |
-| `friendly_skaters` | Number of friendly non-goalie skaters estimated from penalty tracking. |
-| `opposing_skaters` | Number of opposing non-goalie skaters estimated from penalty tracking. |
+| `friendly_skaters` | Number of skaters on the event-performing team |
+| `opposing_skaters` | Number of skaters on the opposing team |
+| `sim_home_skaters` | Number of friendly non-goalie skaters on the ice |
+| `sim_away_skaters` | Number of opposing non-goalie skaters on the ice |
 
 I compared the penalty-tracking skater counts with the counts encoded in `situationCode`.
 
-- Number of shot events compared: **TODO**
-- Percentage of shots where both skater counts agreed: **TODO %**
-- Main causes of disagreement: **TODO** (for example, penalty types or expiration rules not fully represented by the tracking logic, delayed penalty situations, or event/situation timing differences—include only causes confirmed by your analysis).
+- Number of shot events compared: 890712
+- Percentage of shots where both skater counts agreed: 100.00%
+- Main causes of disagreement: As we compared the percentage of shots where they agree but it seems no disagreement occurs.
 
 ### 4.5 Final feature list
 
-List every feature created for this section below. Keep the column names consistent with the final DataFrame used for training and the W&B artifact.
+List of every feature created for this section below. 
 
-| DataFrame column | Human-readable explanation |
+| Features | Explanation |
 |---|---|
-| `TODO_column_1` | TODO explanation |
-| `TODO_column_2` | TODO explanation |
-| `TODO_column_3` | TODO explanation |
-| `TODO_column_4` | TODO explanation |
-| `TODO_column_5` | TODO explanation |
+| `game_seconds` | TODO explanation |
+| `game_period` | TODO explanation |
+| `x_coord` | TODO explanation |
+| `y_coord` | TODO explanation |
+| `shot_distance` | TODO explanation |
+| `shot_angle` | TODO explanation |
+| `shot_type` | TODO explanation |
+| `last_event_type` | TODO explanation |
+| `last_x` | TODO explanation |
+| `last_y` | TODO explanation |
+| `time_since_last` | TODO explanation |
+| `distance_from_last` | TODO explanation |
+| `rebound` | TODO explanation |
+| `angle_change` | TODO explanation |
+| `speed` | TODO explanation |
+| `time_since_pp_start` | TODO explanation |
+| `friendly_skaters` | TODO explanation |
+| `opposing_skaters` | TODO explanation |
+
+This all features and previously extracted features are present in shots dataframe.
+
 
 **W&B dataset artifact:** [Open the W&B experiment containing `wpg_v_wsh_2017021065`](TODO_WANDB_ARTIFACT_URL)
 
