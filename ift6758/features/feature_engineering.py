@@ -50,17 +50,25 @@ def angle_from_net(in_df):
     in_df["angle_from_net"] = np.degrees(in_df["angle_from_net"]) # Convert to degrees
     return in_df
 
-def plot_histogram(in_df, feature_to_count,bin_feature):
+# Human-readable axis labels (with units) for the engineered features
+AXIS_LABELS = {
+    "distance_from_net": "Distance from net (ft)",
+    "angle_from_net": "Angle from net (degrees)",
+}
+
+def plot_histogram(in_df, feature_to_count, bin_feature, y_label="Number of shots", true_label=None, false_label=None):
     fig = plt.figure()
-    bins = np.histogram_bin_edges(in_df[bin_feature].dropna(), bins=20) 
+    bins = np.histogram_bin_edges(in_df[bin_feature].dropna(), bins=20)
     feature_to_count_wrt_bin_feature_true = in_df.loc[in_df[feature_to_count] == 1, bin_feature]
     feature_to_count_wrt_bin_feature_false = in_df.loc[in_df[feature_to_count] == 0, bin_feature]
 
-    plt.hist(x=feature_to_count_wrt_bin_feature_true, color="green", label=f"{feature_to_count} is true, binned by {bin_feature}", stacked=False, alpha=0.5, histtype="step", linewidth=3, bins=bins)
-    plt.hist(x=feature_to_count_wrt_bin_feature_false, color="red", label=f"{feature_to_count} is false, binned by {bin_feature}", stacked=False, alpha=0.5, histtype="step", linewidth=3, bins=bins)
+    plt.hist(x=feature_to_count_wrt_bin_feature_true, color="green", label=true_label or f"{feature_to_count} is true", stacked=False, alpha=0.5, histtype="step", linewidth=3, bins=bins)
+    plt.hist(x=feature_to_count_wrt_bin_feature_false, color="red", label=false_label or f"{feature_to_count} is false", stacked=False, alpha=0.5, histtype="step", linewidth=3, bins=bins)
 
-    plt.xlabel(bin_feature)
-    plt.ylabel(feature_to_count)
+    # Log scale: the two groups differ by an order of magnitude and the long-distance / high-angle tails are otherwise invisible
+    plt.yscale("log")
+    plt.xlabel(AXIS_LABELS.get(bin_feature, bin_feature))
+    plt.ylabel(f"{y_label} (log scale)")
     plt.title(f"{feature_to_count} by {bin_feature} bins")
     plt.legend()
     plt.savefig("./figures/ms2/" + plt.gca().get_title()+ ".svg")
@@ -74,10 +82,10 @@ def plot_2d_hist(in_df, bin_horizontal, bin_vertical):
 
     plt.hist2d(data=dropped_na, x=bin_horizontal, y=bin_vertical)
     
-    plt.xlabel(bin_horizontal)
-    plt.ylabel(bin_vertical)
+    plt.xlabel(AXIS_LABELS.get(bin_horizontal, bin_horizontal))
+    plt.ylabel(AXIS_LABELS.get(bin_vertical, bin_vertical))
     plt.title(f"Shot counts by {bin_horizontal} and {bin_vertical} bins")
-    plt.colorbar(label="Num shots")
+    plt.colorbar(label="Number of shots")
     plt.savefig("./figures/ms2/" + plt.gca().get_title()+ ".svg")
 
     plt.show()
@@ -87,6 +95,9 @@ def feature_engineer() -> tuple[pd.DataFrame, pd.Dataframe]:
 
     # Training set (break up to validation as well)
     train_df_raw, test_df_raw = split_data_by_session_id(df, 2023)
+
+    # Training/validation data is the 2016/17 - 2022/23 regular season only (game_type 2); playoffs (game_type 3) are excluded
+    train_df_raw = train_df_raw[train_df_raw["game_type"] == 2]
 
     # We'll make copies so we don't edit the original raw dfs
     train_df = train_df_raw.copy()
@@ -109,8 +120,8 @@ def plot_the_histograms_part2_and_part3():
     train_df, test_df = feature_engineer()
 
     # Histograms
-    plot_histogram(train_df, "is_goal", "distance_from_net")
-    plot_histogram(train_df, "is_goal", "angle_from_net")
+    plot_histogram(train_df, "is_goal", "distance_from_net", true_label="Goals", false_label="No goals")
+    plot_histogram(train_df, "is_goal", "angle_from_net", true_label="Goals", false_label="No goals")
 
 
     plot_2d_hist(train_df, "distance_from_net", "angle_from_net")
@@ -126,8 +137,8 @@ def plot_the_histograms_part2_and_part3():
         centers_of_bins=[interval.mid for interval in goal_rate.index]
         plt.figure()
         plt.plot(centers_of_bins, goal_rate.values, marker="x")
-        plt.xlabel(bin_feature)
-        plt.ylabel("goal rate")
+        plt.xlabel(AXIS_LABELS.get(bin_feature, bin_feature))
+        plt.ylabel("Goal rate (#goals / #shots)")
         plt.title(f"goal rates by {bin_feature} bins")
         plt.savefig("./figures/ms2/" + plt.gca().get_title()+ ".svg")
         plt.show()
@@ -135,7 +146,11 @@ def plot_the_histograms_part2_and_part3():
         # Milestone 2, part 3
     dropped_na_df = train_df.dropna(subset=["is_goal", "empty_net", "distance_from_net"])
     dropped_na_df = dropped_na_df[dropped_na_df["is_goal"] == True]
-    plot_histogram(dropped_na_df, "empty_net", "distance_from_net")
+    plot_histogram(dropped_na_df, "empty_net", "distance_from_net", y_label="Number of goals", true_label="Empty net", false_label="Non-empty net")
+
+
+if __name__ == "__main__":
+    plot_the_histograms_part2_and_part3()
 
 
 
