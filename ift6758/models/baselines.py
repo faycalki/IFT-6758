@@ -132,10 +132,12 @@ bin_index = pd.cut(percentiles, bins=bins, include_lowest=True)
 df = pd.DataFrame({"bin": bin_index, "is_goal": Y_validate.values})
 
 goal_rate = df.groupby("bin", observed=True)["is_goal"].mean()
-bin_midpoints = bins[:-1] + 1.5
+bin_midpoints = [interval.mid for interval in goal_rate.index]
+plt.figure() # New figure, otherwise this is drawn on top of the ROC axes
 plt.plot(bin_midpoints, goal_rate.values*100)
-plt.xlabel("shot probability model percentiles")
-plt.ylabel("Goal rate %")
+plt.gca().invert_xaxis() # Highest percentiles on the left, as in Fig. 1 of the instructions
+plt.xlabel("Shot probability model percentile")
+plt.ylabel("Goal rate (%)")
 plt.title("Observed goal rate vs predicted probability percentile (clf trained on Distance only)")
 
 #run.log({"figure": wandb.Image(plt.gcf()),  "baseline_model_number": 3, "interpretation": "Observed goal rate as a function of predicted goal probabilities, we observe the curve initially sharply drops then climbs up in a non-steady manner. It is likely that the lower pcentiels represent shots farther from the net (generally), whilst higher pecrcentiles represent the shots closer to the net, since the model was trained on distance to net only."})
@@ -148,11 +150,14 @@ plt.show()
 
 # Cumulative Proportion of goals
 goals_per_bin=df.groupby("bin", observed=True)["is_goal"].sum() # Sum the goals in each bin
+goals_per_bin = goals_per_bin.iloc[::-1] # Start from the highest percentiles, as in Fig. 1 of the instructions
 cumsum_goals_per_bin=goals_per_bin.cumsum() # Cumulatively sum over the bins (e.g; as you go through each entry, you add the last entries value to it, unless its an NA)
 cumulative_goal_prop = cumsum_goals_per_bin/goals_per_bin.sum() # cumulative goals (of the bins series)/goals per bin (summed over each bin)
 
-bin_upper_edges = [interval.right for interval in goals_per_bin.index]
-plt.plot(bin_upper_edges, cumulative_goal_prop.values*100)
+bin_lower_edges = [max(interval.left, 0) for interval in goals_per_bin.index]
+plt.figure() # New figure, otherwise this is drawn on top of the previous plot
+plt.plot([100] + bin_lower_edges, [0] + list(cumulative_goal_prop.values*100))
+plt.gca().invert_xaxis()
 plt.xlabel("Shot probability model percentile")
 plt.ylabel("Cumulative Proportion of goals (%)")
 plt.title("Cumulativ Proportion of goals vs predicted probability percentile (clf trained on distance)")
@@ -202,7 +207,7 @@ for name, prediction in zip(names, predictions):
     fpr,tpr,thresholds=sklearn.metrics.roc_curve(y_true=Y_validate,y_score=prediction)
     roc_auc = sklearn.metrics.auc(fpr,tpr)
     roc_aucs.append(roc_auc)
-    plt.plot(fpr,tpr,label=f"{name}, with AUC = {roc_auc}",  linestyle="--" if name == "Uniform Random" else ":" if name == "Angle" else "-." if name == "Distance + Angle" else "-")
+    plt.plot(fpr,tpr,label=f"{name}, AUC = {roc_auc:.3f}",  linestyle="--" if name == "Uniform Random" else ":" if name == "Angle" else "-." if name == "Distance + Angle" else "-")
     
 
 plt.xlabel("False Positive Rate (FPR)")
@@ -234,6 +239,7 @@ for name, prediction in zip(names, predictions):
 
     plt.plot(bin_midpoints, goal_rate.values * 100, label=name, linestyle="--" if name == "Uniform Random" else ":" if name == "Angle" else "-." if name == "Distance + Angle" else "-")
 
+plt.gca().invert_xaxis() # Highest percentiles on the left, as in Fig. 1 of the instructions
 plt.xlabel("Shot Probability Model Percentile")
 plt.ylabel("Goal Rate (%)")
 plt.title("Goal Rate Comparison 4 models")
@@ -255,16 +261,18 @@ for name, prediction in zip(names, predictions):
     df = pd.DataFrame({"bin": bin_index, "is_goal": Y_validate.values})
 
     goals_per_bin = df.groupby("bin", observed=True)["is_goal"].sum()
+    goals_per_bin = goals_per_bin.iloc[::-1] # Start from the highest percentiles, as in Fig. 1 of the instructions
     cumsum_goals_per_bin = goals_per_bin.cumsum()
     cumulative_goal_prop = cumsum_goals_per_bin / goals_per_bin.sum()
 
-    bin_upper_edges = [interval.right for interval in goals_per_bin.index]
-    
-    plt.plot(bin_upper_edges, cumulative_goal_prop.values * 100,
+    bin_lower_edges = [max(interval.left, 0) for interval in goals_per_bin.index]
+
+    plt.plot([100] + bin_lower_edges, [0] + list(cumulative_goal_prop.values * 100),
          label=name,
          linestyle="--" if name == "Uniform Random" else ":" if name == "Angle" else "-." if name == "Distance + Angle" else "-")
 
 
+plt.gca().invert_xaxis()
 plt.xlabel("Shot Probability Model Percentile")
 plt.ylabel("Cumulative Proportion of Goals (%)")
 plt.title("Cumulative Goals Comparison 4 models")
