@@ -1,7 +1,7 @@
 """
 Any and all figures should be observed and discussed in the blog post.
 Author: Faycal Kilali
-AI Disclosure: ChatGPT (assistance with some concepts/general assistance and diagnosis of failure to compile)
+AI Disclosure: ChatGPT (assistance with some concepts/general assistance and diagnosis of failure to compile, as well as some AI code)
 """
 import sys
 import pandas as pd
@@ -50,7 +50,7 @@ def angle_from_net(in_df):
     in_df["angle_from_net"] = np.degrees(in_df["angle_from_net"]) # Convert to degrees
     return in_df
 
-# Human-readable axis labels (with units) for the engineered features
+# Axis Labels
 AXIS_LABELS = {
     "distance_from_net": "Distance from net (ft)",
     "angle_from_net": "Angle from net (degrees)",
