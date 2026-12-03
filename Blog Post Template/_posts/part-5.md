@@ -106,6 +106,7 @@ Figure: Reliability curve
 <img width="613" height="470" alt="Q2 Reliability curve" src="https://github.com/user-attachments/assets/a49e3a82-c029-49fd-a014-93d21b78ac7c" />
 
 **W&B experiment:** [https://wandb.ai/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/1q2kc0ec](https://wandb.ai/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/1q2kc0ec)
+
 **Model registry:** [Open registered tuned model](TODO_WANDB_MODEL_REGISTRY_URL)
 
 ### 5.3 Feature selection and interpretation
@@ -227,5 +228,6 @@ Figure: ROC Curve
 
 
 **W&B experiment:** [https://wandb.ai/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/9zn150rz](https://wandb.ai/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/9zn150rz)
+
 **Model registry:**
 
