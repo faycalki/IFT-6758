@@ -37,7 +37,7 @@ def extract_nhl_game(gameId):
     if raw_path.exists():
         pass
     else:
-        time.sleep(0.3)
+        time.sleep(0.1)
         response = requests.get(url, timeout=30)
         if response.status_code == 404:
             print("Game does not exist:", gameId)
