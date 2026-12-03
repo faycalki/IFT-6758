@@ -49,7 +49,7 @@ Figure: Reliability curve
 
 <img width="613" height="470" alt="Q1-Reliability curve" src="https://github.com/user-attachments/assets/437feb6b-f0b5-417c-84bc-40a1b239daf9" />
 
-**W&B experiment:** [Open W&B experiment]( https://forge.coreweave.com/wandb/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/0fsjoik9?nw=nwusernirmitmukeshkumarrathod ) 
+**W&B experiment:** [https://forge.coreweave.com/wandb/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/0fsjoik9?nw=nwusernirmitmukeshkumarrathod]( https://forge.coreweave.com/wandb/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/0fsjoik9?nw=nwusernirmitmukeshkumarrathod ) 
 
 **Model registry:** [Open registered tuned model](TODO_WANDB_MODEL_REGISTRY_URL)
 
@@ -105,7 +105,7 @@ Figure: Reliability curve
 
 <img width="613" height="470" alt="Q2 Reliability curve" src="https://github.com/user-attachments/assets/a49e3a82-c029-49fd-a014-93d21b78ac7c" />
 
-**W&B experiment:** [Open W&B experiment](https://wandb.ai/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/1q2kc0ec)
+**W&B experiment:** [https://wandb.ai/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/1q2kc0ec](https://wandb.ai/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/1q2kc0ec)
 **Model registry:** [Open registered tuned model](TODO_WANDB_MODEL_REGISTRY_URL)
 
 ### 5.3 Feature selection and interpretation
@@ -226,6 +226,6 @@ Figure: ROC Curve
 <img width="690" height="490" alt="Q3 ROC Curve" src="https://github.com/user-attachments/assets/bf58ca32-a361-44c9-9296-4ae860f7d6b9" />
 
 
-**W&B experiment:** [Open W&B experiment](https://wandb.ai/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/9zn150rz)
+**W&B experiment:** [https://wandb.ai/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/9zn150rz](https://wandb.ai/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/9zn150rz)
 **Model registry:**
 
