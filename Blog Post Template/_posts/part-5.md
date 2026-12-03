@@ -28,13 +28,13 @@ We trained an XGBoost classifier using only shot distance and shot angle. This p
 **Results:** ROC_AUC= 0.69708, accuracy=0.9279, precision=0 and recall=0
 the roc_auc of Logistic Regression baseline model was 0.70848 which seems higher than my model but in therms of accuracythis model perform more than 0.90296 accuracy of Logistic Regression baseline model.
 
-![Tuned XGBoost ROC curve](figures/ms2/Q1-ROC curve.png)
+<img width="613" height="470" alt="Q1-ROC curve" src="https://github.com/user-attachments/assets/4b165a51-35fb-483b-af45-4e578a7b79ff" />
 
-![Tuned XGBoost goal rate by probability percentile](images/xgb_tuned_goal_rate_percentile.png)
+<img width="622" height="470" alt="Q-1 Goal Rate vs Probability Percentile curve" src="https://github.com/user-attachments/assets/8d9d2675-96e5-4faa-8472-505e9bc6b04b" />
 
-![Tuned XGBoost cumulative goals by probability percentile](images/xgb_tuned_cumulative_goals.png)
+<img width="613" height="470" alt="Q1-Cumulative proportion of goals vs probability percentile" src="https://github.com/user-attachments/assets/b31c1599-f93e-44c4-a66c-e9f125c00354" />
 
-![Tuned XGBoost reliability curve](images/xgb_tuned_reliability.png)
+<img width="613" height="470" alt="Q1-Reliability curve" src="https://github.com/user-attachments/assets/437feb6b-f0b5-417c-84bc-40a1b239daf9" />
 
 ### 5.2 XGBoost with all engineered features and hyperparameter tuning
 
