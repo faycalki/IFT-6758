@@ -21,10 +21,15 @@ We evaluated the models using the same four figures as in Part 3:
 We trained an XGBoost classifier using only shot distance and shot angle. This provides a comparison with the Logistic Regression baseline from Part 3.
 
 **Training and validation setup:** Training data includes seasons before 2022–2023, while the 2022–2023 season is reserved for validation(the 2023-2024 season stays untouched for Part 7). 
+
 **Target:** is_goal, a binary variable where 1 indicates a goal and 0 indicates no goal.
+
 **Features:** shot_distance and shot_angle.
+
 **Preprocessing:** Rows with missing feature or target values are removed using dropna(). The target is converted to integer type.
+
 **XGBoost Settings:** XGBoost is used for binary classification. Key settings typically include objective="binary:logistic", eval_metric="auc", n_estimators=100, max_depth=3, learning_rate=0.1, subsample=0.8, and colsample_bytree=0.8,tree_method="hist",random_state=42 and n_jobs=2.
+
 **Results:** ROC_AUC= 0.69708, accuracy=0.9279, precision=0 and recall=0
 the roc_auc of Logistic Regression baseline model was 0.70848 which seems higher than my model but in therms of accuracythis model perform more than 0.90296 accuracy of Logistic Regression baseline model.
 
@@ -65,21 +70,20 @@ The best hyperparameter configuration was selected based on the highest mean cro
 Best parameters:{'classifier__subsample': 1.0, 'classifier__n_estimators': 300, 'classifier__max_depth': 4, 'classifier__learning_rate': 0.05, 'classifier__colsample_bytree': 1.0}
 Best CV ROC-AUC: 0.7780383813648518
 
-![Hyperparameter tuning results](images/xgb_hyperparameter_tuning.png)
+<img width="989" height="590" alt="Q2 XGBoost Hyperparameter tuning" src="https://github.com/user-attachments/assets/541f9618-ceb7-457c-ab2c-ee90294e8aee" />
 
 **Best model results:** ROC-AUC: 0.7565644272784905, Accuracy: 0.9292022348565531, Precision: 0.6259904912836767, Recall: 0.04488126349278491
 The tuned Q2 XGBoost model achieved a ROC-AUC of 0.7566, compared with 0.6971 for the Q1 distance-and-angle baseline. This represents an improvement of approximately 0.0595 in ROC-AUC, indicating that the additional features and hyperparameter tuning improved the model's ability to distinguish goals from non-goals.
 
-![Tuned XGBoost ROC curve](images/xgb_tuned_roc.png)
+<img width="613" height="470" alt="Q2 ROC curve" src="https://github.com/user-attachments/assets/c995dc38-5a15-476d-ab56-9629bd0372d1" />
 
-![Tuned XGBoost goal rate by probability percentile](images/xgb_tuned_goal_rate_percentile.png)
+<img width="622" height="470" alt="Q2 Goal rate vs probability percentile" src="https://github.com/user-attachments/assets/050fa414-fa5c-4ec7-8f01-3e7c6e9fc569" />
 
-![Tuned XGBoost cumulative goals by probability percentile](images/xgb_tuned_cumulative_goals.png)
+<img width="613" height="470" alt="Q2 Cumulative proportion of goals vs probability percentile" src="https://github.com/user-attachments/assets/2b7199e0-be57-4942-bfb6-7361a6de9524" />
 
-![Tuned XGBoost reliability curve](images/xgb_tuned_reliability.png)
+<img width="613" height="470" alt="Q2 Reliability curve" src="https://github.com/user-attachments/assets/a49e3a82-c029-49fd-a014-93d21b78ac7c" />
 
-**W&B experiment:** [Open tuned XGBoost run](TODO_XGB_TUNED_WANDB_URL)
-
+**W&B experiment:** [Open W&B experiment]( https://forge.coreweave.com/wandb/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/0fsjoik9?nw=nwusernirmitmukeshkumarrathod )  
 **Model registry:** [Open registered tuned model](TODO_WANDB_MODEL_REGISTRY_URL)
 
 ### 5.3 Feature selection and interpretation
