@@ -216,3 +216,20 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+.vscode/settings.json
+
+
+# NHL Data Files
+/ift6758/data_collection/data/*
+tidy_games.csv.gz
+
+# Wandb
+**/wandb/
+
+# Oberon (out-of-context telemetry, postmortems, raw blobs)
+.oberon/
+
+# Predictions and Saved Models
+preds/
+saved_models/
+artifacts/
