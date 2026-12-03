@@ -28,7 +28,7 @@ We trained an XGBoost classifier using only shot distance and shot angle. This p
 **Results:** ROC_AUC= 0.69708, accuracy=0.9279, precision=0 and recall=0
 the roc_auc of Logistic Regression baseline model was 0.70848 which seems higher than my model but in therms of accuracythis model perform more than 0.90296 accuracy of Logistic Regression baseline model.
 
-!(figures/ms2/Q1-ROC curve.png)
+![Tuned XGBoost ROC curve](figures/ms2/Q1-ROC curve.png)
 
 ![Tuned XGBoost goal rate by probability percentile](images/xgb_tuned_goal_rate_percentile.png)
 
