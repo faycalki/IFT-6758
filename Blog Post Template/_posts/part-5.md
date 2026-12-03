@@ -33,11 +33,19 @@ We trained an XGBoost classifier using only shot distance and shot angle. This p
 **Results:** ROC_AUC= 0.69708, accuracy=0.9279, precision=0 and recall=0
 the roc_auc of Logistic Regression baseline model was 0.70848 which seems higher than my model but in therms of accuracythis model perform more than 0.90296 accuracy of Logistic Regression baseline model.
 
+Figure:ROC curve
+
 <img width="613" height="470" alt="Q1-ROC curve" src="https://github.com/user-attachments/assets/4b165a51-35fb-483b-af45-4e578a7b79ff" />
+
+Figure:Goal Rate vs Probability Percentile curve
 
 <img width="622" height="470" alt="Q-1 Goal Rate vs Probability Percentile curve" src="https://github.com/user-attachments/assets/8d9d2675-96e5-4faa-8472-505e9bc6b04b" />
 
+Figure:Cumulative proportion of goals vs probability percentile
+
 <img width="613" height="470" alt="Q1-Cumulative proportion of goals vs probability percentile" src="https://github.com/user-attachments/assets/b31c1599-f93e-44c4-a66c-e9f125c00354" />
+
+Figure: Reliability curve
 
 <img width="613" height="470" alt="Q1-Reliability curve" src="https://github.com/user-attachments/assets/437feb6b-f0b5-417c-84bc-40a1b239daf9" />
 
@@ -74,16 +82,26 @@ The best hyperparameter configuration was selected based on the highest mean cro
 Best parameters:{'classifier__subsample': 1.0, 'classifier__n_estimators': 300, 'classifier__max_depth': 4, 'classifier__learning_rate': 0.05, 'classifier__colsample_bytree': 1.0}
 Best CV ROC-AUC: 0.7780383813648518
 
+Figure: Hyperparameter tuning
+
 <img width="989" height="590" alt="Q2 XGBoost Hyperparameter tuning" src="https://github.com/user-attachments/assets/541f9618-ceb7-457c-ab2c-ee90294e8aee" />
 
 **Best model results:** ROC-AUC: 0.7565644272784905, Accuracy: 0.9292022348565531, Precision: 0.6259904912836767, Recall: 0.04488126349278491
 The tuned Q2 XGBoost model achieved a ROC-AUC of 0.7566, compared with 0.6971 for the Q1 distance-and-angle baseline. This represents an improvement of approximately 0.0595 in ROC-AUC, indicating that the additional features and hyperparameter tuning improved the model's ability to distinguish goals from non-goals.
 
+Figure: ROC curve
+
 <img width="613" height="470" alt="Q2 ROC curve" src="https://github.com/user-attachments/assets/c995dc38-5a15-476d-ab56-9629bd0372d1" />
+
+Figure: Goal rate vs probability percentile
 
 <img width="622" height="470" alt="Q2 Goal rate vs probability percentile" src="https://github.com/user-attachments/assets/050fa414-fa5c-4ec7-8f01-3e7c6e9fc569" />
 
+Figure: Q2 Cumulative proportion of goals vs probability percentile
+
 <img width="613" height="470" alt="Q2 Cumulative proportion of goals vs probability percentile" src="https://github.com/user-attachments/assets/2b7199e0-be57-4942-bfb6-7361a6de9524" />
+
+Figure: Reliability curve
 
 <img width="613" height="470" alt="Q2 Reliability curve" src="https://github.com/user-attachments/assets/a49e3a82-c029-49fd-a014-93d21b78ac7c" />
 
@@ -96,7 +114,9 @@ We experimented with different feature-selection techniques, compared their perf
 
 - **Method 1:**Feature correlation analysis
 
-Figure: <img width="1145" height="989" alt="Q3 Feature Correlation Analysis" src="https://github.com/user-attachments/assets/291d2d7e-ad82-496e-93e2-e61f025c915f" />
+Figure: Correlation Matrix
+
+<img width="1145" height="989" alt="Q3 Feature Correlation Analysis" src="https://github.com/user-attachments/assets/291d2d7e-ad82-496e-93e2-e61f025c915f" />
 
 
 We first calculated the Pearson correlation matrix for all numerical features in the training dataset. The correlation matrix was visualized as a heatmap to identify highly correlated features.
@@ -107,7 +127,10 @@ This method resulted in a subset of 15 features, achieving a mean cross-validati
 
 - **Method 2:**XGBoost feature importance
 
-Figure: feature results.png
+Figure: Feature Importance
+
+<img width="1920" height="403" alt="Q3 Feature Importance" src="https://github.com/user-attachments/assets/f9dab530-a401-4351-b198-f2f94a407f2c" />
+
 
 We trained an XGBoost classifier using all 18 original features. Numerical features were imputed using the median, while categorical features were imputed using the most frequent category and one-hot encoded. After training, We extracted the model's built-in feature importance scores. Since categorical features can generate multiple encoded columns, I grouped their importance scores by their original feature names and summed them to obtain an overall importance score for each original feature.
 The resulted output showed that opposing_skaters was the most important feature, followed by shot_type, shot_distance, and rebound. This indicates that the model relies strongly on game context, shot characteristics, and shot location.
@@ -116,7 +139,9 @@ Based on this ranking, We selected the top 10 original features. Together, these
 
 - **Method 3:**SHAP-Based Feature Selection
 
-Figure: <img width="989" height="690" alt="Q3 Shap Features Importance" src="https://github.com/user-attachments/assets/ab71e922-b8fb-4db3-b99e-f1c6291d712e" />
+Figure: SHAP-Based Feature Selection
+
+<img width="989" height="690" alt="Q3 Shap Features Importance" src="https://github.com/user-attachments/assets/ab71e922-b8fb-4db3-b99e-f1c6291d712e" />
 
 
 We also used SHAP (SHapley Additive exPlanations) to understand the contribution of individual features to the model's predictions. We used shap TreeExplainer to calculate SHAP values for the trained XGBoost model. For each encoded feature, We calculated the mean absolute SHAP value across the training observations. We then grouped the encoded features by their original feature names and summed their importance scores. The top 10 original features with the highest aggregated SHAP importance were selected.This approach provided an interpretation-based feature-selection strategy by identifying the features with the greatest average contribution to the model's predictions.
@@ -124,6 +149,11 @@ We also used SHAP (SHapley Additive exPlanations) to understand the contribution
 The SHAP-selected subset achieved a mean cross-validation ROC-AUC of 0.779525.
 
 - **Method 4:** SelectKBest – ANOVA F-test
+
+Figure: SelectKBest features
+
+<img width="1920" height="77" alt="Q3 Select k best features" src="https://github.com/user-attachments/assets/b8886685-7ae2-483c-bd06-6069cf71e0d4" />
+
 
 We applied SelectKBest with the ANOVA F-test (f_classif) to evaluate the statistical relationship between individual encoded features and the target variable, is_goal. Each feature received an F-score, and the eight highest-scoring encoded features were selected. Their scores were then grouped by original feature name, and the top eight original features were retained.
 
@@ -139,7 +169,7 @@ This approach selected 12 original features and achieved a mean cross-validation
 
 Its performance was almost identical to the XGBoost importance and SHAP approaches, indicating that model-based feature selection can reduce the number of input features while maintaining predictive performance.
 
-Comparison of Feature-Selection Strategies**
+**Comparison of Feature-Selection Strategies**
 
 To compare the different approaches, We evaluated each candidate feature subset using three-fold stratified cross-validation.
 
@@ -164,7 +194,9 @@ Based on the cross-validation comparison, We selected the XGBoost importance met
 
 After selecting the 10 features, We evaluated the final Q3 model on the held-out 2022–23 season.
 
-Figure: 
+Figure: Q2 vs Q3
+
+<img width="1920" height="133" alt="Q3 comparison" src="https://github.com/user-attachments/assets/5215bfe7-a625-44ad-93b9-0ee66783a337" />
 
 The model correctly classified 96,763 non-goal events and 3,863 goal events. It also produced 16,502 false positives and missed 4,938 actual goals. The final classification threshold was 0.131988, rather than the default 0.5. This lower threshold increased the number of predicted goals, improving recall at the expense of precision. The out-of-fold threshold evaluation produced a precision of 0.22966, recall of 0.40410, and F1-score of 0.29287. On the held-out validation season, recall increased to 0.43893, while precision was 0.18969.
 
@@ -181,8 +213,16 @@ Q3 (selected threshold): The Q3 model evaluated using its selected threshold.
 
 For each configuration, We calculated ROC-AUC, log loss, accuracy, precision, recall, and F1-score.ROC-AUC and log loss are calculated from predicted probabilities and do not depend on the classification threshold. Accuracy, precision, recall, and F1-score depend on the threshold used to convert probabilities into class predictions.Using the same threshold of 0.1 for Q2 and Q3 provides a more direct comparison of their classification performance. The selected-threshold Q3 results additionally show the effect of threshold optimization on the precision–recall trade-off.
 
-figure:<img width="690" height="490" alt="Q3 Calibration curve" src="https://github.com/user-attachments/assets/2650725f-290f-4c53-88c4-3888479a3845" />
+Figure: Calibration curve
+
+<img width="690" height="490" alt="Q3 Calibration curve" src="https://github.com/user-attachments/assets/2650725f-290f-4c53-88c4-3888479a3845" />
+
+Figure: Precision Recall curve
+
 <img width="690" height="490" alt="Q3 Precision Recall curve" src="https://github.com/user-attachments/assets/c5022b10-72a4-4fd5-96f0-feafdefb36d7" />
+
+Figure: ROC Curve
+
 <img width="690" height="490" alt="Q3 ROC Curve" src="https://github.com/user-attachments/assets/bf58ca32-a361-44c9-9296-4ae860f7d6b9" />
 
 
