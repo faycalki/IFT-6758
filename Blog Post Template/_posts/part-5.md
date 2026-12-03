@@ -41,6 +41,10 @@ the roc_auc of Logistic Regression baseline model was 0.70848 which seems higher
 
 <img width="613" height="470" alt="Q1-Reliability curve" src="https://github.com/user-attachments/assets/437feb6b-f0b5-417c-84bc-40a1b239daf9" />
 
+**W&B experiment:** [Open W&B experiment]( https://forge.coreweave.com/wandb/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/0fsjoik9?nw=nwusernirmitmukeshkumarrathod ) 
+
+**Model registry:** [Open registered tuned model](TODO_WANDB_MODEL_REGISTRY_URL)
+
 ### 5.2 XGBoost with all engineered features and hyperparameter tuning
 
 Next, We trained XGBoost using all features from Part 4 and performed hyperparameter tuning.
@@ -83,7 +87,7 @@ The tuned Q2 XGBoost model achieved a ROC-AUC of 0.7566, compared with 0.6971 fo
 
 <img width="613" height="470" alt="Q2 Reliability curve" src="https://github.com/user-attachments/assets/a49e3a82-c029-49fd-a014-93d21b78ac7c" />
 
-**W&B experiment:** [Open W&B experiment]( https://forge.coreweave.com/wandb/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/0fsjoik9?nw=nwusernirmitmukeshkumarrathod )  
+**W&B experiment:** [Open W&B experiment](https://wandb.ai/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/1q2kc0ec)
 **Model registry:** [Open registered tuned model](TODO_WANDB_MODEL_REGISTRY_URL)
 
 ### 5.3 Feature selection and interpretation
@@ -92,7 +96,8 @@ We experimented with different feature-selection techniques, compared their perf
 
 - **Method 1:**Feature correlation analysis
 
-Figure: q3_correlation_matrix.png
+Figure: <img width="1145" height="989" alt="Q3 Feature Correlation Analysis" src="https://github.com/user-attachments/assets/291d2d7e-ad82-496e-93e2-e61f025c915f" />
+
 
 We first calculated the Pearson correlation matrix for all numerical features in the training dataset. The correlation matrix was visualized as a heatmap to identify highly correlated features.
 
@@ -111,7 +116,8 @@ Based on this ranking, We selected the top 10 original features. Together, these
 
 - **Method 3:**SHAP-Based Feature Selection
 
-Figure: q3_shap_importance.png
+Figure: <img width="989" height="690" alt="Q3 Shap Features Importance" src="https://github.com/user-attachments/assets/ab71e922-b8fb-4db3-b99e-f1c6291d712e" />
+
 
 We also used SHAP (SHapley Additive exPlanations) to understand the contribution of individual features to the model's predictions. We used shap TreeExplainer to calculate SHAP values for the trained XGBoost model. For each encoded feature, We calculated the mean absolute SHAP value across the training observations. We then grouped the encoded features by their original feature names and summed their importance scores. The top 10 original features with the highest aggregated SHAP importance were selected.This approach provided an interpretation-based feature-selection strategy by identifying the features with the greatest average contribution to the model's predictions.
 
@@ -141,7 +147,8 @@ We used the same XGBoost configuration for each experiment: Number of estimators
 
 The mean and standard deviation of ROC-AUC were calculated across the three folds.
 
-Figure:
+Figure:<img width="1089" height="690" alt="Q3 Feature Selection Comparison" src="https://github.com/user-attachments/assets/0e7271cf-d04c-4261-8feb-457e272fc5be" />
+
 
 The results show that XGBoost importance achieved the highest mean cross-validation ROC-AUC of 0.779637 while using only 10 features, compared with the original 18 features.
 
@@ -174,8 +181,11 @@ Q3 (selected threshold): The Q3 model evaluated using its selected threshold.
 
 For each configuration, We calculated ROC-AUC, log loss, accuracy, precision, recall, and F1-score.ROC-AUC and log loss are calculated from predicted probabilities and do not depend on the classification threshold. Accuracy, precision, recall, and F1-score depend on the threshold used to convert probabilities into class predictions.Using the same threshold of 0.1 for Q2 and Q3 provides a more direct comparison of their classification performance. The selected-threshold Q3 results additionally show the effect of threshold optimization on the precision–recall trade-off.
 
-figure:
+figure:<img width="690" height="490" alt="Q3 Calibration curve" src="https://github.com/user-attachments/assets/2650725f-290f-4c53-88c4-3888479a3845" />
+<img width="690" height="490" alt="Q3 Precision Recall curve" src="https://github.com/user-attachments/assets/c5022b10-72a4-4fd5-96f0-feafdefb36d7" />
+<img width="690" height="490" alt="Q3 ROC Curve" src="https://github.com/user-attachments/assets/bf58ca32-a361-44c9-9296-4ae860f7d6b9" />
 
-**W&B experiment:**
+
+**W&B experiment:** [Open W&B experiment](https://wandb.ai/faycal-kilali-university-of-montreal/IFT6758-2026-B03/runs/9zn150rz)
 **Model registry:**
 
