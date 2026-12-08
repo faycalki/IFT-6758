@@ -78,13 +78,13 @@ def predict_proba(X):
         model (weights, biases): model to inference through
 
     Returns:
-        float: probability
+        numpy.ndarray: probabilities
     """
     # Recall logistical regression is sigmoid(affine scoring function) = sigmoid(W^T X + b) = 1/(1 + e^(-{W^TX + b})
     # Actually sci-kit learn uses a different convention for X, it stores it as samples in rows and features in cols, so we need XW^T + b = z instead
     z = X @ W.T + b
     prob = 1 / (1 + np.e ** (-z))
-    return prob.ravel()
+    return prob.ravel()  # Break into a flattened array (because we want our result to be the probabilities, so should match in dimension to the inputs, so should be of shape d)
 
 
 # Any initialization before the first request (e.g. load model, setup logging handler, etc.)
@@ -132,6 +132,7 @@ def download_registry_model():
             workspace: (required),
             model: (required),
             version: (required),
+            filename: (required)
             ... (other fields if needed) ...
         }
 
