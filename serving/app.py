@@ -65,8 +65,8 @@ def load_model(model_path):
         numpy.ndarray, numpy.ndarray: weights (W) and biases (b)
     """
     with np.load(model_path) as model:
-        W = model["coef"]  # More than a single coefficeint
-        b = model["intercept"]
+        W = model["weights"]  # More than a single coefficeint
+        b = model["bias"]
     return W, b
 
 
@@ -97,7 +97,7 @@ logging.basicConfig(filename=LOG_FILE, level=logging.INFO)
 
 # Load the default model (as weights and biases)
 W, b = download_model(
-    workspace="faycal-kilali-university-of-montreal/IFT6758-2026-B03",
+    workspace="faycal-kilali-university-of-montreal-org/wandb-registry-model",
     model_name="nhl-xg-part3",
     version="latest",
     filename="logistic_distance_from_net.npz",
