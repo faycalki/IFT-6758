@@ -1,0 +1,63 @@
+
+steps:
+  # Build the Streamlit Docker image
+  - name: "gcr.io/cloud-builders/docker"
+    id: "Build-Streamlit"
+    args:
+      - build
+      - --tag
+      - ${_IMAGE_URI}:${BUILD_ID}
+      - --tag
+      - ${_IMAGE_URI}:latest
+      - -f
+      - Dockerfile
+      - .
+
+  # Push Streamlit image with BUILD_ID tag
+  - name: "gcr.io/cloud-builders/docker"
+    id: "Push-Streamlit-Build-ID"
+    args:
+      - push
+      - ${_IMAGE_URI}:${BUILD_ID}
+
+  # Push Streamlit image with latest tag
+  - name: "gcr.io/cloud-builders/docker"
+    id: "Push-Streamlit-Latest"
+    args:
+      - push
+      - ${_IMAGE_URI}:latest
+
+  # Build the Flask serving Docker image
+  - name: "gcr.io/cloud-builders/docker"
+    id: "Build-Serving"
+    args:
+      - build
+      - --tag
+      - ${_SERVING_IMAGE_URI}:${BUILD_ID}
+      - --tag
+      - ${_SERVING_IMAGE_URI}:latest
+      - -f
+      - Dockerfile.serving
+      - .
+
+  # Push serving image with BUILD_ID tag
+  - name: "gcr.io/cloud-builders/docker"
+    id: "Push-Serving-Build-ID"
+    args:
+      - push
+      - ${_SERVING_IMAGE_URI}:${BUILD_ID}
+
+  # Push serving image with latest tag
+  - name: "gcr.io/cloud-builders/docker"
+    id: "Push-Serving-Latest"
+    args:
+      - push
+      - ${_SERVING_IMAGE_URI}:latest
+
+substitutions:
+  _IMAGE_URI: required
+  _SERVING_IMAGE_URI: required
+
+options:
+  substitutionOption: 'ALLOW_LOOSE'
+
