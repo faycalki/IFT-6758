@@ -1,0 +1,45 @@
+# docker-compose.yaml
+
+services:
+  streamlit:
+    build:
+      context: ./
+      dockerfile: ./Dockerfile
+
+    image: ift6758/streamlit:latest
+
+    ports:
+      - "8501:8501"
+
+    environment:
+      SERVING_URL: http://serving:5000
+
+    depends_on:
+      serving:
+        condition: service_healthy
+
+  # IFT6758 only: serving container
+  serving:
+    build:
+      context: ./
+      dockerfile: ./Dockerfile.serving
+
+    image: ift6758/serving:latest
+
+    ports:
+      - "5000:5000"
+
+    environment:
+      WANDB_API_KEY: ${WANDB_API_KEY:?Please set WANDB_API_KEY}
+      FLASK_LOG: /code/flask.log
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/logs', timeout=5)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
