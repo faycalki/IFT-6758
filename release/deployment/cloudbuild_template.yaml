@@ -58,6 +58,7 @@ substitutions:
   _IMAGE_URI: required
   _SERVING_IMAGE_URI: required
 
+
 options:
   substitutionOption: 'ALLOW_LOOSE'
 
