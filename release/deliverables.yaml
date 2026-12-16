@@ -1,0 +1,4 @@
+services:
+  app:
+    build_id: c3c52e0a-07d0-48f3-b65f-3f38d30472db # Paste the build ID of the Cloud Build
+    service_url: https://nhl-streamlit-app-993565383367.us-central1.run.app # Paste the URL of the Cloud Run service
