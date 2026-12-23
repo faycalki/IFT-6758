@@ -20,7 +20,9 @@
       </div>
 
       <div class="container content">
-        {{ content }}
+        {% comment %} Posts link images as ../public/ so that they also display on GitHub. {% endcomment %}
+        {% capture public_src %}src="{{ site.baseurl }}/public/{% endcapture %}
+        {{ content | replace: 'src="../public/', public_src }}
       </div>
     </div>
 

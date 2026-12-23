@@ -131,11 +131,11 @@ These need extra dependencies, and a GPU is recommended. The first run downloads
 
 ## Team
 
-Main contributions, based on each person's merged pull requests:
+Main contributions, based on the commit history:
 
 | | Main contributions |
 |---|---|
-| [Faycal Kilali](https://github.com/faycalki) | Data extraction, shot visualizations, distance/angle/empty-net features, logistic regression baselines, Flask prediction service |
+| [Faycal Kilali](https://github.com/faycalki) | Game ID ranges for the data download, shot visualizations, distance/angle/empty-net features, logistic regression baselines, Flask prediction service |
 | [Anthony Nguyen](https://github.com/anthonyng041) | Play-by-play viewer, LLM queries, best model, test-set evaluation, Streamlit app |
-| [Manuel Archambault](https://github.com/Kijete) | Data tidying, team heatmaps, game-context features, TabFM comparison, live game client |
+| [Manuel Archambault](https://github.com/Kijete) | Data download and tidying, team heatmaps, game-context features, TabFM comparison, live game client |
 | [nirmit234](https://github.com/nirmit234) | Game-context features, XGBoost models and feature selection, Docker and Google Cloud deployment, analytics dashboard |
